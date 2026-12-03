@@ -30,6 +30,7 @@ const state = {
   networkOk: false,
   lastLaunchStage: null,
   microsoftFlow: null,
+  ylAccount: null,
   mods: [],
   modsLoading: false,
   modsError: '',
@@ -348,6 +349,59 @@ function microsoftLoginMarkup() {
     </button>`;
 }
 
+function ylAccountLoginMarkup() {
+  return `
+    <div class="yl-account-card">
+      <div class="yl-account-head">
+        <strong>Войти в YLaYncher</strong>
+        <small>Единый аккаунт для сайта и лаунчера</small>
+      </div>
+      <div id="yl-account-status" class="yl-account-status"></div>
+      <form id="yl-account-form" class="yl-account-form">
+        <div class="input-group">
+          <label for="yl-account-email">Электронная почта</label>
+          <input id="yl-account-email" type="email" autocomplete="email" required />
+        </div>
+        <div class="input-group">
+          <label for="yl-account-password">Пароль</label>
+          <input id="yl-account-password" type="password" autocomplete="current-password" required />
+        </div>
+        <p class="error-text" id="yl-account-error"></p>
+        <div class="yl-account-actions">
+          <button class="btn btn-primary" type="button" id="yl-account-login">Войти</button>
+          <button class="btn btn-ghost" type="button" id="yl-account-register">Регистрация</button>
+        </div>
+        <div class="yl-account-links">
+          <a href="#" id="yl-account-forgot" type="button">Забыли пароль?</a>
+        </div>
+      </form>
+      <form id="yl-account-register-form" class="yl-account-form" hidden>
+        <div class="input-group">
+          <label for="yl-reg-email">Электронная почта</label>
+          <input id="yl-reg-email" type="email" autocomplete="email" required />
+        </div>
+        <div class="input-group">
+          <label for="yl-reg-nickname">Никнейм</label>
+          <input id="yl-reg-nickname" type="text" minlength="3" maxlength="24" placeholder="Creeper" required />
+        </div>
+        <div class="input-group">
+          <label for="yl-reg-password">Пароль</label>
+          <input id="yl-reg-password" type="password" autocomplete="new-password" minlength="8" required />
+        </div>
+        <div class="input-group">
+          <label for="yl-reg-confirm">Повторите пароль</label>
+          <input id="yl-reg-confirm" type="password" autocomplete="new-password" minlength="8" required />
+        </div>
+        <p class="error-text" id="yl-reg-error"></p>
+        <div class="yl-account-actions">
+          <button class="btn btn-primary" type="button" id="yl-reg-submit">Создать аккаунт</button>
+          <button class="btn btn-ghost" type="button" id="yl-reg-back">Назад ко входу</button>
+        </div>
+        <p class="yl-reg-hint">На почту придёт письмо для подтверждения.</p>
+      </form>
+    </div>`;
+}
+
 async function startMicrosoftLogin(button = null) {
   if (state.microsoftFlow) return;
   if (button) {
@@ -502,6 +556,8 @@ function openAccountModal({ welcome = false } = {}) {
         </div>
         <p class="welcome-lead">Это Y LaYncher — быстрый и уютный лаунчер. Войдите через Microsoft или придумайте офлайн-ник.</p>
         ${microsoftLoginMarkup()}
+        <div class="divider"></div>
+        ${ylAccountLoginMarkup()}
         <div class="auth-or"><span>или офлайн-аккаунт</span></div>
         <div class="input-group">
           <label for="account-nick">Ваш ник</label>
@@ -531,6 +587,8 @@ function openAccountModal({ welcome = false } = {}) {
         ${accounts.length ? '<div class="divider"></div>' : ''}
         <div class="modal-subtitle">Лицензионный аккаунт</div>
         ${microsoftLoginMarkup()}
+        <div class="divider"></div>
+        ${ylAccountLoginMarkup()}
         <div class="divider"></div>
         <div class="modal-subtitle">Новый офлайн-аккаунт</div>
         <div class="input-group">
@@ -608,6 +666,148 @@ function openAccountModal({ welcome = false } = {}) {
         $('#account-microsoft', root)?.addEventListener('click', (event) =>
           startMicrosoftLogin(event.currentTarget),
         );
+
+        /* ---------- YLaYncher Accounts ---------- */
+        const ylStatus = $('#yl-account-status', root);
+        const ylForm = $('#yl-account-form', root);
+        const ylRegForm = $('#yl-account-register-form', root);
+        const ylError = $('#yl-account-error', root);
+        const ylRegError = $('#yl-reg-error', root);
+
+        async function refreshYlStatus() {
+          if (!ylStatus || !ylForm) return;
+          try {
+            const result = await api.ylAccount.status();
+            if (result.ok && result.signedIn && result.user) {
+              const u = result.user;
+              ylStatus.innerHTML = `
+                <div class="yl-account-signed-in">
+                  <strong>Войдено в YLaYncher</strong>
+                  <small>${escapeHtml(u.email || '')}</small>
+                </div>
+                <div class="yl-account-actions">
+                  <button class="btn btn-ghost btn-sm" type="button" id="yl-account-logout">Выйти</button>
+                </div>`;
+              ylForm.hidden = true;
+              ylRegForm.hidden = true;
+              $('#yl-account-logout', root)?.addEventListener('click', async () => {
+                try {
+                  await api.ylAccount.logout();
+                } catch {}
+                refreshYlStatus();
+                toast('Вы вышли из YLaYncher');
+              });
+              state.ylAccount = u;
+            } else {
+              ylStatus.innerHTML = '';
+              ylForm.hidden = false;
+              state.ylAccount = null;
+            }
+          } catch {
+            ylForm.hidden = false;
+          }
+        }
+
+        $('#yl-account-login', root)?.addEventListener('click', async () => {
+          const email = $('#yl-account-email', root).value.trim();
+          const password = $('#yl-account-password', root).value;
+          if (!email || !password) {
+            ylError.textContent = 'Заполните почту и пароль';
+            return;
+          }
+          const btn = $('#yl-account-login', root);
+          ylError.textContent = '';
+          btn.disabled = true;
+          btn.textContent = 'Входим…';
+          try {
+            const result = await api.ylAccount.login({ email, password });
+            if (result.ok) {
+              await refreshYlStatus();
+              toast('Вход выполнен', (result.user && result.user.nickname) || '');
+            } else {
+              ylError.textContent = result.error || 'Ошибка входа';
+            }
+          } catch (err) {
+            ylError.textContent = err.message || 'Ошибка входа';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Войти';
+          }
+        });
+
+        $('#yl-account-register', root)?.addEventListener('click', () => {
+          ylForm.hidden = true;
+          ylRegForm.hidden = false;
+          ylError.textContent = '';
+          ylRegError.textContent = '';
+        });
+
+        $('#yl-reg-back', root)?.addEventListener('click', () => {
+          ylRegForm.hidden = true;
+          ylForm.hidden = false;
+          ylRegError.textContent = '';
+        });
+
+        $('#yl-reg-submit', root)?.addEventListener('click', async () => {
+          const email = $('#yl-reg-email', root).value.trim();
+          const nickname = $('#yl-reg-nickname', root).value.trim();
+          const password = $('#yl-reg-password', root).value;
+          const confirm = $('#yl-reg-confirm', root).value;
+          if (!email || !password) {
+            ylRegError.textContent = 'Заполните почту и пароль';
+            return;
+          }
+          if (password !== confirm) {
+            ylRegError.textContent = 'Пароли не совпадают';
+            return;
+          }
+          const btn = $('#yl-reg-submit', root);
+          ylRegError.textContent = '';
+          btn.disabled = true;
+          btn.textContent = 'Создаём…';
+          try {
+            const result = await api.ylAccount.register({
+              email,
+              password,
+              nickname: nickname || undefined,
+            });
+            if (result.ok) {
+              ylRegForm.hidden = true;
+              ylForm.hidden = false;
+              const emailInput = $('#yl-account-email', root);
+              if (emailInput) emailInput.value = email;
+              toast('Аккаунт создан. Подтвердите почту.', '', 'success', 6000);
+            } else {
+              ylRegError.textContent = result.error || 'Ошибка регистрации';
+            }
+          } catch (err) {
+            ylRegError.textContent = err.message || 'Ошибка регистрации';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Создать аккаунт';
+          }
+        });
+
+        $('#yl-account-forgot', root)?.addEventListener('click', async (event) => {
+          event.preventDefault();
+          const email = $('#yl-account-email', root).value.trim();
+          if (!email) {
+            ylError.textContent = 'Введите почту';
+            return;
+          }
+          try {
+            const result = await api.ylAccount.forgot(email);
+            if (result.ok) {
+              toast('Если аккаунт существует, письмо отправлено', '', 'success', 6000);
+            } else {
+              ylError.textContent = result.error || 'Ошибка';
+            }
+          } catch (err) {
+            ylError.textContent = err.message || 'Ошибка';
+          }
+        });
+
+        refreshYlStatus();
 
         $$('.account-list-item', root).forEach((item) => {
           item.addEventListener('click', async (event) => {
@@ -713,7 +913,39 @@ function renderAccount() {
   }
 
   $('#chip-account').textContent = name || 'нет аккаунта';
+  renderYlAccount();
   updatePlayUI();
+}
+
+function renderYlAccount() {
+  const account = getAccount();
+  const ylName = state.ylAccount?.nickname || state.ylAccount?.email || '';
+  const ylSidebar = $('#sidebar-yl-account');
+  const ylSettings = $('#settings-yl-account');
+  const chip = $('#chip-account');
+
+  if (ylSidebar) {
+    if (ylName) {
+      ylSidebar.textContent = `YL: ${escapeHtml(ylName)}`;
+      ylSidebar.className = 'tag tag-lime';
+      ylSidebar.hidden = false;
+    } else {
+      ylSidebar.hidden = true;
+    }
+  }
+
+  if (ylSettings) {
+    if (ylName) {
+      ylSettings.textContent = `YLaYncher: ${escapeHtml(ylName)}`;
+      ylSettings.hidden = false;
+    } else {
+      ylSettings.hidden = true;
+    }
+  }
+
+  if (chip && ylName && !account) {
+    chip.textContent = `YL: ${escapeHtml(ylName)}`;
+  }
 }
 
 function renderHome() {
@@ -3160,6 +3392,7 @@ async function boot() {
     $('#sys-ram').textContent = `${Math.round((info.totalMemMb || 0) / 1024)} ГБ ОЗУ`;
     $('#sys-java').textContent = state.javaList[0] ? `Java ${state.javaList[0].major}` : 'поиск…';
     renderAll();
+    renderYlAccount();
     renderConsole();
     renderNews();
 

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Новый пароль — Y LaYncher</title>
+  <meta name="theme-color" content="#07100d" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="account.css" />
+</head>
+<body data-account-page="reset">
+  <header class="account-header">
+    <a class="brand" href="index.html">
+      <img src="assets/icon.png" alt="Логотип YL" />
+      <span><strong>Y LaYncher</strong><small>by Win Stydio</small></span>
+    </a>
+    <nav class="account-nav">
+      <a href="index.html">Главная</a>
+      <a data-account-link href="login.html">Войти</a>
+    </nav>
+  </header>
+
+  <main class="account-main">
+    <section class="account-card">
+      <div class="account-card-head">
+        <span class="account-badge">Новый пароль</span>
+        <h1>Задать новый пароль</h1>
+        <p>После смены пароля все активные сессии, включая сессию лаунчера, будут отозваны.</p>
+      </div>
+      <form id="reset-form" class="account-form">
+        <div class="account-field">
+          <label for="reset-password">Новый пароль</label>
+          <input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+        </div>
+        <div class="account-field">
+          <label for="reset-confirm">Повторите пароль</label>
+          <input id="reset-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required />
+        </div>
+        <div id="account-message" class="account-message" role="status" hidden></div>
+        <button class="account-submit" type="submit">Сохранить пароль</button>
+      </form>
+      <div class="account-links">
+        <a id="login-link" href="login.html" hidden>Войти с новым паролем</a>
+        <a href="forgot.html">Запросить другую ссылку</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="account-footer">
+    <img src="assets/win-stydio.png" alt="Логотип Win Stydio" />
+    <span>Y LaYncher · <a href="index.html">на сайт</a></span>
+  </footer>
+  <script src="config.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

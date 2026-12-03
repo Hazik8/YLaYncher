@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Восстановление пароля — Y LaYncher</title>
+  <meta name="theme-color" content="#07100d" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="account.css" />
+</head>
+<body data-account-page="forgot">
+  <header class="account-header">
+    <a class="brand" href="index.html">
+      <img src="assets/icon.png" alt="Логотип YL" />
+      <span><strong>Y LaYncher</strong><small>by Win Stydio</small></span>
+    </a>
+    <nav class="account-nav">
+      <a href="index.html">Главная</a>
+      <a data-account-link href="login.html">Войти</a>
+    </nav>
+  </header>
+
+  <main class="account-main">
+    <section class="account-card">
+      <div class="account-card-head">
+        <span class="account-badge">Восстановление</span>
+        <h1>Сбросить пароль</h1>
+        <p>На почту придёт одноразовая ссылка. Она действует только один час и не раскрывает, существует ли аккаунт.</p>
+      </div>
+      <form id="forgot-form" class="account-form">
+        <div class="account-field">
+          <label for="forgot-email">Электронная почта</label>
+          <input id="forgot-email" name="email" type="email" autocomplete="email" placeholder="player@example.com" required />
+        </div>
+        <div id="account-message" class="account-message" role="status" hidden></div>
+        <button class="account-submit" type="submit">Отправить ссылку</button>
+      </form>
+      <div class="account-links">
+        <a href="login.html">Вернуться ко входу</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="account-footer">
+    <img src="assets/win-stydio.png" alt="Логотип Win Stydio" />
+    <span>Y LaYncher · <a href="index.html">на сайт</a></span>
+  </footer>
+  <script src="config.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

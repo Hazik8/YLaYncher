@@ -153,6 +153,9 @@ window.YL_CONFIG = ${JSON.stringify({
     siteUrl,
     fallbackVersion,
     releaseFeed: 'releases.json',
+    // Адрес сервера аккаунтов. Пустая строка = тот же origin (локальный сервер).
+    // В GitHub Actions задаётся переменной YL_API_URL.
+    apiBase: String(process.env.YL_API_URL || '').trim().replace(/\/+$/, ''),
   }, null, 2)};
 `;
   await fs.writeFile(configFile, content, 'utf8');

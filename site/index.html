@@ -16,6 +16,7 @@
   <link rel="preload" href="assets/fonts/manrope-cyr.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/unbounded-cyr.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="account.css" />
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -80,7 +81,7 @@
     <span class="scroll-progress" id="scroll-progress" aria-hidden="true"></span>
     <div class="container header-inner">
       <a class="brand" href="#top" title="Y LaYncher — на главную">
-        <span class="brand-mark"><span>Y</span></span>
+        <span class="brand-mark"><img src="assets/icon.png" alt="Логотип YL" /></span>
         <span class="brand-copy">
           <span class="brand-text">Y <em>LaYncher</em></span>
           <small>by Win Stydio</small>
@@ -100,6 +101,7 @@
         <a class="icon-link" data-repo-link href="https://github.com/" target="_blank" rel="noopener" aria-label="Репозиторий на GitHub">
           <svg><use href="#i-github"/></svg>
         </a>
+        <a class="btn btn-ghost btn-sm" data-account-link href="login.html">Войти</a>
         <a class="btn btn-primary btn-sm" href="#download">
           <svg><use href="#i-download"/></svg>
           Скачать
@@ -179,7 +181,7 @@
 
         <div class="launcher-window" role="group" aria-label="Интерактивная демонстрация интерфейса лаунчера">
           <div class="lw-bar">
-            <div class="lw-brand"><span class="lw-mark">Y</span><span>Y <em>LaYncher</em></span><b>v1.0</b></div>
+            <div class="lw-brand"><img class="lw-mark" src="assets/icon.png" alt="YL" /><span>Y <em>LaYncher</em></span><b>v1.0</b></div>
             <div class="lw-controls"><i></i><i></i><i class="danger"></i></div>
           </div>
 
@@ -568,7 +570,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <a class="brand" href="#top">
-          <span class="brand-mark"><span>Y</span></span>
+          <span class="brand-mark"><img src="assets/icon.png" alt="Логотип YL" /></span>
           <span class="brand-copy">
             <span class="brand-text">Y <em>LaYncher</em></span>
             <small>by Win Stydio</small>
@@ -576,7 +578,7 @@
         </a>
         <p>Красивый и быстрый лаунчер Minecraft: Java Edition с русским интерфейсом.</p>
         <div class="footer-studio">
-          <span class="studio-mark" aria-hidden="true"><i>W</i><i>S</i></span>
+          <span class="studio-mark"><img src="assets/win-stydio.png" alt="Логотип Win Stydio" /></span>
           <span class="studio-copy"><small>Разработано студией</small><strong>Win Stydio</strong></span>
         </div>
       </div>
@@ -612,5 +614,6 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="account.js"></script>
 </body>
 </html>

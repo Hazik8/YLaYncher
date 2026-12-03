@@ -57,6 +57,19 @@ contextBridge.exposeInMainWorld('api', {
   openPath: (target) => ipcRenderer.invoke('system:open-path', { target }),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', { url }),
 
+  // YLaYncher Accounts — тот же сервер, что и у сайта.
+  ylAccount: {
+    status: () => ipcRenderer.invoke('yl-account:status'),
+    register: (credentials) => ipcRenderer.invoke('yl-account:register', credentials),
+    verify: (token) => ipcRenderer.invoke('yl-account:verify', token),
+    login: (credentials) => ipcRenderer.invoke('yl-account:login', credentials),
+    me: () => ipcRenderer.invoke('yl-account:me'),
+    updateProfile: (patch) => ipcRenderer.invoke('yl-account:update', patch),
+    logout: () => ipcRenderer.invoke('yl-account:logout'),
+    forgot: (email) => ipcRenderer.invoke('yl-account:forgot', email),
+    reset: (payload) => ipcRenderer.invoke('yl-account:reset', payload),
+  },
+
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),

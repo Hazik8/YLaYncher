@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Вход в аккаунт — Y LaYncher</title>
+  <meta name="theme-color" content="#07100d" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="account.css" />
+</head>
+<body data-account-page="login">
+  <header class="account-header">
+    <a class="brand" href="index.html">
+      <img src="assets/icon.png" alt="Логотип YL" />
+      <span><strong>Y LaYncher</strong><small>by Win Stydio</small></span>
+    </a>
+    <nav class="account-nav">
+      <a href="index.html">Главная</a>
+      <a data-account-link href="login.html">Войти</a>
+    </nav>
+  </header>
+
+  <main class="account-main">
+    <section class="account-card">
+      <div class="account-card-head">
+        <span class="account-badge">Единый аккаунт</span>
+        <h1>Вход в аккаунт</h1>
+        <p>Один YLaYncher ID для сайта и лаунчера. Сессия сохраняется между запусками.</p>
+      </div>
+      <form id="login-form" class="account-form">
+        <div class="account-field">
+          <label for="login-email">Электронная почта</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="player@example.com" required />
+        </div>
+        <div class="account-field">
+          <label for="login-password">Пароль</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" minlength="8" required />
+        </div>
+        <div id="account-message" class="account-message" role="status" hidden></div>
+        <button class="account-submit" type="submit">Войти</button>
+      </form>
+
+      <form id="resend-form" class="account-form" hidden>
+        <div class="account-divider">Повторная отправка письма</div>
+        <div class="account-field">
+          <label for="resend-email">Электронная почта</label>
+          <input id="resend-email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <button class="account-submit" type="submit">Отправить ссылку подтверждения</button>
+      </form>
+
+      <div class="account-links">
+        <a href="register.html">Создать аккаунт</a>
+        <a href="forgot.html">Забыли пароль?</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="account-footer">
+    <img src="assets/win-stydio.png" alt="Логотип Win Stydio" />
+    <span>Y LaYncher · <a href="index.html">на сайт</a></span>
+  </footer>
+  <script src="config.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

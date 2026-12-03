@@ -1,0 +1,84 @@
+name: Deploy API to Oracle VM
+
+# GitHub Actions здесь только доставляет код на постоянный сервер.
+# Сам сервер живёт на Oracle Always Free VM и не останавливается.
+
+on:
+  workflow_dispatch:
+    inputs:
+      setup:
+        description: 'Первоначальная настройка сервера (только при первом деплое)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          timeout: 60s
+          command_timeout: 15m
+          script: |
+            set -euo pipefail
+            APP_DIR="${{ vars.APP_DIR || '/srv/app' }}"
+            APP_USER="${{ secrets.SSH_USER || 'ubuntu' }}"
+            SERVER_DIR="${{ vars.SERVER_DIR || '' }}"
+            SERVER_DIR="${SERVER_DIR:-$APP_DIR/server}"
+            APP_ENTRY="${{ vars.APP_ENTRY || 'src/index.js' }}"
+            APP_PORT="${{ vars.APP_PORT || '8787' }}"
+            APP_DOMAIN="${{ vars.APP_DOMAIN || 'api.example.com' }}"
+            REPO_URL="${{ vars.REPO_URL || 'https://github.com/Hazik8/YLaYncher.git' }}"
+            BRANCH="${{ vars.BRANCH || github.event.repository.default_branch }}"
+            LE_EMAIL="${{ vars.LE_EMAIL || '' }}"
+            DB_FILE="${{ vars.DB_FILE || '' }}"
+            BACKUP_DIR="${{ vars.BACKUP_DIR || '' }}"
+            BACKUP_BUCKET="${{ vars.BACKUP_BUCKET || '' }}"
+            DB_FILE="${DB_FILE:-$SERVER_DIR/data/accounts.sqlite}"
+            BACKUP_DIR="${BACKUP_DIR:-$SERVER_DIR/backups}"
+
+            if [ ! -d "$APP_DIR/.git" ]; then
+              git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+            fi
+
+            if [ "${{ inputs.setup }}" = "true" ] || [ ! -f /etc/systemd/system/yl-api.service ]; then
+              sudo env \
+                APP_DIR="$APP_DIR" SERVER_DIR="$SERVER_DIR" APP_USER="$APP_USER" \
+                APP_ENTRY="$APP_ENTRY" APP_PORT="$APP_PORT" APP_DOMAIN="$APP_DOMAIN" \
+                REPO_URL="$REPO_URL" BRANCH="$BRANCH" LE_EMAIL="$LE_EMAIL" \
+                DB_FILE="$DB_FILE" BACKUP_DIR="$BACKUP_DIR" \
+                BACKUP_BUCKET="$BACKUP_BUCKET" \
+                bash "$APP_DIR/deploy/setup.sh"
+            fi
+
+            cd "$APP_DIR"
+            git fetch --all --quiet
+            git reset --hard "origin/$BRANCH"
+
+            # Секреты сервера (.env) не лежат в git — присылаем base64 из GitHub Secrets.
+            if [ -n "${{ secrets.SERVER_ENV_B64 }}" ]; then
+              printf '%s' '${{ secrets.SERVER_ENV_B64 }}' | base64 -d > "$SERVER_DIR/.env"
+              chown "$APP_USER":"$APP_USER" "$SERVER_DIR/.env"
+              chmod 600 "$SERVER_DIR/.env"
+            fi
+
+            cd "$SERVER_DIR"
+            npm ci --omit=dev --no-audit --no-fund
+            chown -R "$APP_USER":"$APP_USER" "$SERVER_DIR/node_modules"
+            sudo systemctl restart yl-api
+            sudo nginx -t
+            sudo systemctl reload nginx
+
+            echo "Deployed $(git rev-parse --short HEAD) to $APP_DOMAIN"

@@ -7,5 +7,6 @@ window.YL_CONFIG = {
   "repoUrl": "https://github.com/Hazik8/YLaYncher",
   "siteUrl": "https://hazik8.github.io/YLaYncher/",
   "fallbackVersion": "v1.0.0",
-  "releaseFeed": "releases.json"
+  "releaseFeed": "releases.json",
+  "apiBase": ""
 };

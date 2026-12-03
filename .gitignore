@@ -4,3 +4,12 @@ out/
 *.log
 .DS_Store
 Thumbs.db
+server/data/
+server/backups/
+server/.env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

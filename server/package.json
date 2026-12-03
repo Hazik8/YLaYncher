@@ -1,0 +1,22 @@
+{
+  "name": "ylayncher-accounts-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YLaYncher Accounts — сервер регистрации, авторизации и профилей",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.1"
+  }
+}

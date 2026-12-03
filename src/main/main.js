@@ -30,6 +30,7 @@ const {
 } = require('./lib/mojang');
 const game = require('./lib/launcher');
 const microsoft = require('./lib/microsoft');
+const ylAccounts = require('./lib/yl-accounts');
 const {
   modsDirOf,
   searchModrinth,
@@ -696,6 +697,60 @@ function registerIpc() {
   ipcMain.handle('system:open-path', async (_event, { target }) => openPath(target));
 
   ipcMain.handle('shell:open-external', async (_event, { url }) => openExternal(url));
+
+  /* ---------------- YLaYncher Accounts (серверная авторизация) ---------------- */
+  const ylToken = () => store.getYlSession();
+
+  ipcMain.handle('yl-account:status', async () => {
+    const token = ylToken();
+    if (!token) return { ok: true, signedIn: false };
+    const result = await ylAccounts.me(token);
+    if (result.ok) return { ok: true, signedIn: true, user: result.user };
+    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
+    return { ok: true, signedIn: false, code: result.code };
+  });
+
+  ipcMain.handle('yl-account:register', async (_event, payload) => ylAccounts.register(payload));
+
+  ipcMain.handle('yl-account:verify', async (_event, token) => {
+    const result = await ylAccounts.verify(token);
+    if (result.ok && result.sessionToken) store.setYlSession(result.sessionToken);
+    return result;
+  });
+
+  ipcMain.handle('yl-account:login', async (_event, payload) => {
+    const result = await ylAccounts.login(payload);
+    if (result.ok && result.sessionToken) store.setYlSession(result.sessionToken);
+    return result;
+  });
+
+  ipcMain.handle('yl-account:me', async () => {
+    const token = ylToken();
+    if (!token) return { ok: false, code: 'UNAUTHORIZED', error: 'Войдите в аккаунт' };
+    const result = await ylAccounts.me(token);
+    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
+    return result;
+  });
+
+  ipcMain.handle('yl-account:update', async (_event, patch) => {
+    const token = ylToken();
+    if (!token) return { ok: false, code: 'UNAUTHORIZED', error: 'Войдите в аккаунт' };
+    const result = await ylAccounts.updateProfile(patch, token);
+    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
+    return result;
+  });
+
+  ipcMain.handle('yl-account:logout', async () => {
+    const token = ylToken();
+    const result = token ? await ylAccounts.logout(token) : { ok: true };
+    store.clearYlSession();
+    return result;
+  });
+
+  ipcMain.handle('yl-account:forgot', async (_event, email) => ylAccounts.forgot(email));
+
+  ipcMain.handle('yl-account:reset', async (_event, payload = {}) =>
+    ylAccounts.reset(payload.token, payload.password));
 
   ipcMain.on('window:minimize', () => mainWindow?.minimize());
   ipcMain.on('window:maximize', () => {

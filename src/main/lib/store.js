@@ -66,6 +66,8 @@ function createDefaults() {
     },
     accounts: [],
     selectedAccountId: null,
+    // Сессия YLaYncher Accounts запечатывается через safeStorage (enc:...).
+    ylAccount: null,
     stats: {
       totalSeconds: 0,
       lastPlayed: null,
@@ -133,13 +135,17 @@ class Store {
   }
 
   publicConfig() {
-    // Never expose the CurseForge API key to the renderer/DOM.
+    // Never expose the CurseForge API key or the YL account session to the renderer/DOM.
     const settings = { ...this.data.settings };
     delete settings.curseforgeApiKey;
+    const { ylAccount, ...visible } = this.data;
     return {
-      ...this.data,
+      ...visible,
       settings,
       accounts: this.data.accounts.map((account) => this.publicAccount(account)),
+      ylAccount: Boolean(ylAccount && ylAccount.session)
+        ? { signedIn: true }
+        : { signedIn: false },
     };
   }
 
@@ -277,6 +283,30 @@ class Store {
     }
     this.save();
     return this.data.accounts;
+  }
+
+  setYlSession(token) {
+    const value = String(token || '').trim();
+    if (!value) return;
+    this.data.ylAccount = {
+      ...(this.data.ylAccount || {}),
+      session: sealAuth({ token: value }),
+      updatedAt: new Date().toISOString(),
+    };
+    this.save();
+  }
+
+  getYlSession() {
+    try {
+      return String(unsealAuth(this.data.ylAccount?.session)?.token || '');
+    } catch {
+      return '';
+    }
+  }
+
+  clearYlSession() {
+    this.data.ylAccount = null;
+    this.save();
   }
 
   addPlaytime(versionId, seconds) {

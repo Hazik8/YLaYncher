@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Профиль — Y LaYncher</title>
+  <meta name="theme-color" content="#07100d" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="account.css" />
+</head>
+<body data-account-page="profile">
+  <header class="account-header">
+    <a class="brand" href="index.html">
+      <img src="assets/icon.png" alt="Логотип YL" />
+      <span><strong>Y LaYncher</strong><small>by Win Stydio</small></span>
+    </a>
+    <nav class="account-nav">
+      <a href="index.html">Главная</a>
+      <a data-account-link href="profile.html">Профиль</a>
+    </nav>
+  </header>
+
+  <main class="account-main">
+    <section class="account-card wide">
+      <div class="account-card-head">
+        <span class="account-badge">YLaYncher ID</span>
+        <h1>Мой профиль</h1>
+        <p>Этот аккаунт используется и на сайте, и в лаунчере: данные хранятся на сервере, а не в браузере.</p>
+      </div>
+
+      <div class="profile-head">
+        <div class="profile-avatar" id="profile-avatar">YL</div>
+        <div>
+          <h1 id="profile-nickname">…</h1>
+          <p id="profile-email">…</p>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <div class="profile-stat"><small>Идентификатор</small><code id="profile-id">—</code></div>
+        <div class="profile-stat"><small>Дата регистрации</small><code id="profile-created">—</code></div>
+        <div class="profile-stat"><small>Почта</small><code id="profile-verified" class="pending">—</code></div>
+        <div class="profile-stat"><small>Доступ</small><code>Сайт + лаунчер</code></div>
+      </div>
+
+      <form id="profile-form" class="account-form">
+        <div class="account-field">
+          <label for="profile-nickname-input">Никнейм</label>
+          <input id="profile-nickname-input" name="nickname" type="text" minlength="3" maxlength="24" required />
+        </div>
+        <div class="account-field">
+          <label for="profile-avatar-input">Ссылка на аватар (https://)</label>
+          <input id="profile-avatar-input" name="avatarUrl" type="url" placeholder="https://example.com/avatar.png" />
+          <span class="account-hint">Оставьте пустым, чтобы использовать логотип по умолчанию.</span>
+        </div>
+        <div id="account-message" class="account-message" role="status" hidden></div>
+        <div class="profile-actions">
+          <button class="account-submit" type="submit">Сохранить изменения</button>
+          <button class="account-logout" id="logout-button" type="button">Выйти из аккаунта</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="account-footer">
+    <img src="assets/win-stydio.png" alt="Логотип Win Stydio" />
+    <span>Y LaYncher · <a href="index.html">на сайт</a></span>
+  </footer>
+  <script src="config.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

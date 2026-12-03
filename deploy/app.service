@@ -1,0 +1,25 @@
+[Unit]
+Description=YLaYncher API (Node.js / Express)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__SERVER_DIR__
+Environment=NODE_ENV=production
+Environment=PORT=__APP_PORT__
+ExecStart=__NODE_BIN__ __APP_ENTRY__
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+KillSignal=SIGTERM
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=yl-api
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

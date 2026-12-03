@@ -11,7 +11,10 @@
     "icon": "python tools/make-icon.py",
     "dist": "electron-builder --win nsis",
     "site:build": "node scripts/build-site.mjs",
-    "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs"
+    "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs",
+    "accounts:start": "npm --prefix server run start",
+    "accounts:dev": "npm --prefix server run dev",
+    "accounts:test": "npm --prefix server test"
   },
   "devDependencies": {
     "electron": "^33.2.0",
