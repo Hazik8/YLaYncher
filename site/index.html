@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Y LaYncher — лаунчер Minecraft Java Edition</title>
   <meta name="description" content="Y LaYncher — лаунчер Minecraft: Java Edition для Windows. Устанавливайте vanilla, Fabric, Forge, NeoForge и OptiFine, ищите моды в Modrinth и CurseForge, редактируйте скины и управляйте игровыми настройками." />
-  <meta name="theme-color" content="#06070b" />
+  <meta name="theme-color" content="#07100d" />
+  <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Y LaYncher — лаунчер Minecraft Java Edition" />
   <meta property="og:description" content="Vanilla, Fabric, Forge, NeoForge и OptiFine; каталог модов; редактор скинов; Microsoft и офлайн-аккаунты; автоматическая Java и гибкие настройки." />
@@ -30,8 +31,12 @@
     <span class="orb orb-1"></span>
     <span class="orb orb-2"></span>
     <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
     <span class="grid-lines"></span>
     <span class="noise"></span>
+    <span class="voxel-field">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </span>
   </div>
 
   <svg class="svg-sprite" aria-hidden="true">
@@ -62,23 +67,36 @@
     <symbol id="i-linux" viewBox="0 0 24 24"><path d="M12 2.5c-2.2 0-3.4 1.8-3.3 4.1.1 1.7-.3 2.7-1.4 4.1-1.6 2-2.8 3.7-2.8 5.7 0 2.3 1.7 3.7 3.1 4.1.4 1.3 2.2 2 4.4 2s4-.7 4.4-2c1.4-.4 3.1-1.8 3.1-4.1 0-2-1.2-3.7-2.8-5.7-1.1-1.4-1.5-2.4-1.4-4.1.1-2.3-1.1-4.1-3.3-4.1Z"/><path d="M9.5 8.5h.01M14.5 8.5h.01M10 15.5c1.3.7 2.7.7 4 0"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
     <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7.5A2.5 2.5 0 0 0 6 16h2"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4m0 0L6.5 9.5M12 4l5.5 5.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="m14 13 6.5-6.5a2 2 0 0 0-2.8-2.8L11.2 10.2"/><path d="M11 11c-1.5-.4-3.2.2-4.4 1.4-1.3 1.3-1.4 3.4-2.6 4.6-.5.5-.4 1.4.3 1.7 1.3.6 3 .3 4.3-1 1.2-1.2 1.6-2.7 2.6-3.9"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4l-3 16"/></symbol>
+    <symbol id="i-pixel" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
   </svg>
 
   <header class="site-header" id="top">
+    <span class="scroll-progress" id="scroll-progress" aria-hidden="true"></span>
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="Y LaYncher — на главную">
-        <span class="brand-mark">Y</span>
-        <span class="brand-text">Y <em>LaYncher</em></span>
+      <a class="brand" href="#top" title="Y LaYncher — на главную">
+        <span class="brand-mark"><span>Y</span></span>
+        <span class="brand-copy">
+          <span class="brand-text">Y <em>LaYncher</em></span>
+          <small>by Win Stydio</small>
+        </span>
       </a>
 
       <nav class="nav" id="nav" aria-label="Основная навигация">
         <a href="#features">Возможности</a>
+        <a href="#benefits">Преимущества</a>
         <a href="#download">Скачать</a>
         <a href="#install">Установка</a>
         <a href="#faq">FAQ</a>
       </nav>
 
       <div class="header-actions">
+        <span class="header-status" title="Проект с открытым кодом"><i></i> Open source</span>
         <a class="icon-link" data-repo-link href="https://github.com/" target="_blank" rel="noopener" aria-label="Репозиторий на GitHub">
           <svg><use href="#i-github"/></svg>
         </a>
@@ -99,7 +117,10 @@
     <section class="hero container">
       <div class="hero-copy">
         <p class="eyebrow"><span class="live-dot"></span> Minecraft Java Edition · Windows 10/11</p>
-        <h1>Лаунчер, который<br /><span class="grad-text">просто работает.</span></h1>
+        <div class="hero-title-wrap">
+          <h1>Лаунчер, который<br /><span class="grad-text">просто работает.</span></h1>
+          <span class="title-underline" aria-hidden="true"></span>
+        </div>
         <p class="lead">
           Устанавливайте vanilla-версии Minecraft, Fabric, Forge, NeoForge и OptiFine. Ищите моды,
           управляйте аккаунтами и настройками, рисуйте скины с 3D-просмотром —
@@ -133,10 +154,30 @@
           <li><svg><use href="#i-check"/></svg> Без рекламы</li>
           <li><svg><use href="#i-check"/></svg> Открытый код</li>
         </ul>
+
+        <div class="hero-facts" aria-label="Кратко о лаунчере">
+          <div class="hero-fact"><b>4</b><span>модлоадера<br />из коробки</span></div>
+          <div class="hero-fact"><b>2</b><span>каталога<br />модов</span></div>
+          <div class="hero-fact"><b>1</b><span>приложение<br />для всего</span></div>
+        </div>
       </div>
 
-      <div class="hero-visual">
-        <div class="launcher-window" aria-hidden="true">
+      <div class="hero-visual" id="hero-visual">
+        <div class="scene" aria-hidden="true">
+          <span class="scene-sky"></span>
+          <span class="scene-stars"></span>
+          <span class="scene-sun"></span>
+          <span class="scene-cloud c1"></span>
+          <span class="scene-cloud c2"></span>
+          <span class="scene-hill far"></span>
+          <span class="scene-hill mid"></span>
+          <span class="scene-tree t1"></span>
+          <span class="scene-tree t2"></span>
+          <span class="scene-tree t3"></span>
+          <span class="scene-ground"></span>
+        </div>
+
+        <div class="launcher-window" role="group" aria-label="Интерактивная демонстрация интерфейса лаунчера">
           <div class="lw-bar">
             <div class="lw-brand"><span class="lw-mark">Y</span><span>Y <em>LaYncher</em></span><b>v1.0</b></div>
             <div class="lw-controls"><i></i><i></i><i class="danger"></i></div>
@@ -150,12 +191,12 @@
                 <span class="lw-online"></span>
               </div>
 
-              <div class="lw-nav">
-                <span class="active"><svg><use href="#i-home"/></svg> Главная</span>
-                <span><svg><use href="#i-cube"/></svg> Версии <b>12</b></span>
-                <span><svg><use href="#i-mod"/></svg> Моды <b>24</b></span>
-                <span><svg><use href="#i-user"/></svg> Скины</span>
-                <span><svg><use href="#i-gear"/></svg> Настройки</span>
+              <div class="lw-nav" role="tablist" aria-label="Разделы лаунчера">
+                <button class="active" type="button" data-demo-tab="home" role="tab" aria-selected="true"><svg><use href="#i-home"/></svg> Главная</button>
+                <button type="button" data-demo-tab="versions" role="tab" aria-selected="false"><svg><use href="#i-cube"/></svg> Версии</button>
+                <button type="button" data-demo-tab="mods" role="tab" aria-selected="false"><svg><use href="#i-mod"/></svg> Моды</button>
+                <button type="button" data-demo-tab="skins" role="tab" aria-selected="false"><svg><use href="#i-user"/></svg> Скины</button>
+                <button type="button" data-demo-tab="settings" role="tab" aria-selected="false"><svg><use href="#i-gear"/></svg> Настройки</button>
               </div>
 
               <div class="lw-sys">
@@ -166,37 +207,87 @@
             </aside>
 
             <div class="lw-main">
-              <div class="lw-head">
-                <span>С возвращением, <b>Steve</b></span>
-                <span class="lw-refresh"><svg><use href="#i-refresh"/></svg></span>
-              </div>
+              <div class="lw-panel" data-demo-panel="home">
+                <div class="lw-head">
+                  <span>С возвращением, <b>Steve</b></span>
+                  <span class="lw-refresh"><svg><use href="#i-refresh"/></svg></span>
+                </div>
 
-              <div class="lw-hero">
-                <span class="lw-tag"><i></i> Minecraft Java Edition</span>
-                <h3>Новое приключение<br />начинается <span>здесь</span>.</h3>
+                <div class="lw-hero">
+                  <span class="lw-tag"><i></i> Minecraft Java Edition</span>
+                  <p class="lw-hero-title">Новое приключение<br />начинается <span>здесь</span>.</p>
 
-                <div class="lw-row">
-                  <div class="lw-picker">
-                    <span class="lw-cube"><svg><use href="#i-cube"/></svg></span>
-                    <span class="lw-picker-meta"><strong>1.21.8</strong><small>Release · Fabric</small></span>
-                    <svg class="lw-chev"><use href="#i-chevron"/></svg>
+                  <div class="lw-row">
+                    <div class="lw-picker">
+                      <span class="lw-cube"><svg><use href="#i-cube"/></svg></span>
+                      <span class="lw-picker-meta"><strong>1.21.8</strong><small>Release · Fabric</small></span>
+                      <svg class="lw-chev"><use href="#i-chevron"/></svg>
+                    </div>
+                    <div class="lw-play"><svg><use href="#i-play"/></svg> Играть</div>
                   </div>
-                  <div class="lw-play"><svg><use href="#i-play"/></svg> Играть</div>
+
+                  <div class="lw-progress">
+                    <div class="lw-progress-head"><span>Проверка файлов</span><span>72%</span></div>
+                    <div class="lw-track"><i></i></div>
+                  </div>
                 </div>
 
-                <div class="lw-progress">
-                  <div class="lw-progress-head"><span>Проверка файлов</span><span>72%</span></div>
-                  <div class="lw-track"><i></i></div>
+                <div class="lw-quick-grid">
+                  <div class="lw-quick"><svg><use href="#i-folder"/></svg><span><strong>Папка mods</strong><small>Моды и ресурспаки</small></span></div>
+                  <div class="lw-quick"><svg><use href="#i-mod"/></svg><span><strong>Каталог модов</strong><small>Modrinth, CurseForge</small></span></div>
+                  <div class="lw-quick"><svg><use href="#i-sparkles"/></svg><span><strong>Новости</strong><small>Minecraft</small></span></div>
                 </div>
               </div>
 
-              <div class="lw-cards"><span></span><span></span><span></span></div>
+              <div class="lw-panel" data-demo-panel="versions" hidden>
+                <div class="lw-subhead"><span>Библиотека версий</span><span class="lw-mini"><svg><use href="#i-refresh"/></svg></span></div>
+                <div class="lw-filter"><span class="active">Все</span><span>Релизы</span><span>Снапшоты</span><span>Установленные</span></div>
+                <div class="lw-version-list">
+                  <div class="lw-version"><span class="lw-v-dot"></span><strong>1.21.8</strong><small>Release</small><em>Fabric</em></div>
+                  <div class="lw-version"><span class="lw-v-dot violet"></span><strong>1.21.4</strong><small>Release</small><em>NeoForge</em></div>
+                  <div class="lw-version"><span class="lw-v-dot amber"></span><strong>1.20.6</strong><small>Release</small><em>Forge</em></div>
+                  <div class="lw-version"><span class="lw-v-dot cyan"></span><strong>1.21.8</strong><small>Release</small><em>OptiFine</em></div>
+                </div>
+                <p class="lw-note">Файлы и библиотеки загружаются автоматически.</p>
+              </div>
+
+              <div class="lw-panel" data-demo-panel="mods" hidden>
+                <div class="lw-subhead"><span>Каталог модов</span><span class="lw-mini"><svg><use href="#i-refresh"/></svg></span></div>
+                <div class="lw-source"><span class="active">Modrinth</span><span>CurseForge</span></div>
+                <div class="lw-search"><svg><use href="#i-list"/></svg> Поиск по версии и загрузчику</div>
+                <div class="lw-mod-row"><span class="lw-mod-icon"><svg><use href="#i-mod"/></svg></span><span><strong>Совместимые моды</strong><small>Фильтр по версии игры</small></span><em>Fabric · Quilt</em></div>
+                <div class="lw-mod-row"><span class="lw-mod-icon violet"><svg><use href="#i-cube"/></svg></span><span><strong>Установленные</strong><small>Включайте и отключайте моды</small></span><em>Вкл / Выкл</em></div>
+                <p class="lw-note">Для CurseForge нужен личный API-ключ.</p>
+              </div>
+
+              <div class="lw-panel" data-demo-panel="skins" hidden>
+                <div class="lw-subhead"><span>Редактор скинов</span><span class="lw-mini"><svg><use href="#i-eye"/></svg></span></div>
+                <div class="lw-skin-stage">
+                  <div class="lw-skin-figure"><span class="head"></span><span class="body"></span><span class="arm l"></span><span class="arm r"></span><span class="leg l"></span><span class="leg r"></span></div>
+                  <span class="lw-skin-grid"></span>
+                </div>
+                <div class="lw-tools"><span class="active">Кисть</span><span>Ластик</span><span>Заливка</span><span>Пипетка</span></div>
+                <p class="lw-note">Шаблоны Steve и Alex · 3D-просмотр · PNG · загрузка на аккаунт.</p>
+              </div>
+
+              <div class="lw-panel" data-demo-panel="settings" hidden>
+                <div class="lw-subhead"><span>Настройки</span><span class="lw-mini"><svg><use href="#i-gear"/></svg></span></div>
+                <div class="lw-setting"><span>Память</span><span class="lw-slider"><i></i></span><b>4–8 ГБ</b></div>
+                <div class="lw-setting"><span>Разрешение</span><b>1920×1080</b></div>
+                <div class="lw-setting"><span>Полный экран</span><b class="on">Вкл</b></div>
+                <div class="lw-setting"><span>JVM-аргументы</span><b>-Xmx…</b></div>
+                <div class="lw-setting"><span>Папка игры</span><b>.minecraft</b></div>
+                <p class="lw-note">Настройки сохраняются автоматически.</p>
+              </div>
             </div>
           </div>
         </div>
 
+        <span class="demo-hint"><svg><use href="#i-pixel"/></svg> Переключайте разделы в демо</span>
+
         <span class="float-pill pill-fabric">Fabric</span>
         <span class="float-pill pill-forge">Forge</span>
+        <span class="float-pill pill-neoforge">NeoForge</span>
         <span class="float-pill pill-optifine">OptiFine</span>
 
         <div class="float-block" aria-hidden="true">
@@ -282,6 +373,40 @@
       </div>
     </section>
 
+    <!-- ================= BENEFITS ================= -->
+    <section class="section container" id="benefits">
+      <div class="benefits-panel">
+        <div class="benefits-head">
+          <p class="eyebrow"><span class="live-dot"></span> Почему Y LaYncher</p>
+          <h2>Сделан для игры, <span class="grad-text">а не для настроек</span></h2>
+          <p>Каждое решение в лаунчере направлено на одно: меньше возни перед запуском мира и больше времени в нём.</p>
+        </div>
+
+        <div class="benefits-grid">
+          <article class="benefit-card">
+            <span class="benefit-icon"><svg><use href="#i-zap"/></svg></span>
+            <h3>Запуск без подготовки</h3>
+            <p>Подходящая Java находится или скачивается сама. Отдельно ничего ставить не нужно.</p>
+          </article>
+          <article class="benefit-card">
+            <span class="benefit-icon"><svg><use href="#i-lock"/></svg></span>
+            <h3>Аккаунт под ваш контроль</h3>
+            <p>Microsoft через официальный Device Code Flow — лаунчер не просит пароль. Офлайн-профиль — для одиночной игры.</p>
+          </article>
+          <article class="benefit-card">
+            <span class="benefit-icon"><svg><use href="#i-code"/></svg></span>
+            <h3>Открытый код</h3>
+            <p>Проект распространяется по лицензии MIT: исходники доступны на GitHub, рекламы нет.</p>
+          </article>
+          <article class="benefit-card">
+            <span class="benefit-icon"><svg><use href="#i-terminal"/></svg></span>
+            <h3>Всё видно и понятно</h3>
+            <p>Прогресс установки, игровой лог и остановка процесса — прямо в интерфейсе лаунчера.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= DOWNLOAD ================= -->
     <section class="section container" id="download">
       <div class="section-head">
@@ -290,6 +415,9 @@
           <h2>Скачать <span class="grad-text">Y LaYncher</span></h2>
         </div>
         <div class="section-actions">
+          <button class="link-btn copy-link" id="copy-download" type="button" hidden>
+            <svg><use href="#i-copy"/></svg> <span>Скопировать ссылку</span>
+          </button>
           <a class="link-btn" data-releases-link href="https://github.com/" target="_blank" rel="noopener">
             Все релизы на GitHub <svg><use href="#i-external"/></svg>
           </a>
@@ -328,7 +456,7 @@
         <p class="section-sub">Установщик NSIS: можно выбрать папку и создать ярлык на рабочем столе.</p>
       </div>
 
-      <div class="steps">
+      <div class="steps steps-timeline">
         <article class="step-card">
           <span class="step-number">01</span>
           <div class="step-icon"><svg><use href="#i-download"/></svg></div>
@@ -372,7 +500,12 @@
 
         <div class="faq">
           <p class="eyebrow"><span class="live-dot violet"></span> Вопросы</p>
-          <h2>Коротко о главном</h2>
+          <div class="faq-head-row">
+            <h2>Коротко о главном</h2>
+            <button class="link-btn" id="faq-toggle-all" type="button">
+              <svg><use href="#i-list"/></svg> <span>Развернуть всё</span>
+            </button>
+          </div>
 
           <details class="faq-item" open>
             <summary>Это бесплатно?<svg><use href="#i-chevron"/></svg></summary>
@@ -411,6 +544,7 @@
     <section class="container">
       <div class="cta-card">
         <div class="cta-glow"></div>
+        <div class="cta-voxels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="cta-copy">
           <p class="eyebrow"><span class="live-dot"></span> Готовы?</p>
           <h2>Соберите свой мир.<br /><span class="grad-text">Остальное сделает лаунчер.</span></h2>
@@ -430,27 +564,51 @@
   </main>
 
   <footer class="site-footer">
+    <div class="footer-glow" aria-hidden="true"></div>
     <div class="container footer-inner">
       <div class="footer-brand">
         <a class="brand" href="#top">
-          <span class="brand-mark">Y</span>
-          <span class="brand-text">Y <em>LaYncher</em></span>
+          <span class="brand-mark"><span>Y</span></span>
+          <span class="brand-copy">
+            <span class="brand-text">Y <em>LaYncher</em></span>
+            <small>by Win Stydio</small>
+          </span>
         </a>
         <p>Красивый и быстрый лаунчер Minecraft: Java Edition с русским интерфейсом.</p>
+        <div class="footer-studio">
+          <span class="studio-mark" aria-hidden="true"><i>W</i><i>S</i></span>
+          <span class="studio-copy"><small>Разработано студией</small><strong>Win Stydio</strong></span>
+        </div>
       </div>
-      <div class="footer-links">
+
+      <nav class="footer-col" aria-label="Навигация по сайту">
+        <h3>Лаунчер</h3>
         <a href="#features">Возможности</a>
+        <a href="#benefits">Преимущества</a>
         <a href="#download">Скачать</a>
         <a href="#install">Установка</a>
         <a href="#faq">FAQ</a>
-        <a data-repo-link href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
-      </div>
-      <div class="footer-meta">
-        <span>© <span id="year">2026</span> Y LaYncher · MIT</span>
-        <span>Неофициальный проект. Не связан с Mojang Studios или Microsoft.</span>
-      </div>
+      </nav>
+
+      <nav class="footer-col" aria-label="Проект">
+        <h3>Проект</h3>
+        <a data-repo-link href="https://github.com/" target="_blank" rel="noopener">Исходный код <svg><use href="#i-external"/></svg></a>
+        <a data-releases-link href="https://github.com/" target="_blank" rel="noopener">GitHub Releases <svg><use href="#i-external"/></svg></a>
+        <a href="#benefits">Лицензия MIT</a>
+        <a href="#faq">Сообщество и поддержка</a>
+      </nav>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>© <span id="year">2026</span> Y LaYncher · MIT · Win Stydio</span>
+      <span>Неофициальный проект. Не связан с Mojang Studios или Microsoft.</span>
+      <a href="#top" class="back-top" aria-label="Наверх страницы"><svg><use href="#i-arrow-up"/></svg> Наверх</a>
     </div>
   </footer>
+
+  <button class="to-top" id="to-top" type="button" aria-label="Вернуться наверх" hidden>
+    <svg><use href="#i-arrow-up"/></svg>
+  </button>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

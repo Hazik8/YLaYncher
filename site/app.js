@@ -179,6 +179,23 @@
     return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 180)).trim()}…`;
   }
 
+  function bodyLines(body) {
+    return String(body || '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .map((line) => line.replace(/^\s*(?:[-*+]|\d+\.)\s+/, ''))
+      .map((line) => line
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/<[^>]+>/g, '')
+        .replace(/[*_~`>#]/g, ''))
+      .map((line) => line.replace(/\s{2,}/g, ' ').trim())
+      .filter((line, index) => line && !(
+        index === 0 && /^(что нового|изменения|changelog|what'?s new)[:\s-]*/i.test(line)
+      ))
+      .slice(0, 10);
+  }
+
   function primaryAsset(release) {
     if (!release || !release.assets.length) return null;
     const windows = release.assets.filter((asset) => asset.platform === 'windows');
@@ -327,6 +344,17 @@
     const otherAssets = latest.assets.filter((item) => item !== asset).slice(0, 4);
     const platforms = Array.from(new Set(latest.assets.map((item) => platformLabel(item.platform)))).join(' · ');
     const downloads = latest.downloads || latest.assets.reduce((sum, item) => sum + item.downloads, 0);
+    const notes = bodyLines(latest.body);
+    const notesHtml = notes.length
+      ? `<details class="release-notes">
+           <summary>
+             <svg><use href="#i-list"/></svg> Что нового в ${escapeHtml(latest.tag)}
+             <svg class="chev"><use href="#i-chevron"/></svg>
+           </summary>
+           <ul>${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+           ${notes.length >= 10 ? '<p class="notes-foot">Полный текст релиза доступен на странице выпуска.</p>' : ''}
+         </details>`
+      : '';
 
     card.innerHTML = `
       <div class="latest-inner">
@@ -342,6 +370,7 @@
             <span><svg><use href="#i-cube"/></svg> <b>${latest.assets.length}</b>&nbsp;${plural(latest.assets.length, 'файл', 'файла', 'файлов')}</span>
             ${platforms ? `<span><svg><use href="#i-windows"/></svg> ${escapeHtml(platforms)}</span>` : ''}
           </div>
+          ${notesHtml}
         </div>
         <div class="latest-actions">
           ${asset
@@ -405,10 +434,19 @@
     }).join('');
   }
 
+  function updateCopyLink() {
+    const button = $('#copy-download');
+    if (!button) return;
+    const asset = primaryAsset(latestRelease());
+    button.hidden = !asset || !/^https?:\/\//i.test(asset.url || '');
+    button.dataset.url = asset ? asset.url : '';
+  }
+
   function renderAll() {
     renderHero();
     renderLatest();
     renderReleaseList();
+    updateCopyLink();
   }
 
   function setLoading() {
@@ -513,7 +551,7 @@
   }
 
   function initReveal() {
-    const targets = $$('.section-head, .feature-card, .step-card, .requirements, .faq, .latest-card, .cta-card');
+    const targets = $$('.section-head, .feature-card, .step-card, .benefits-panel, .benefit-card, .requirements, .faq, .latest-card, .install-note, .release-head, .cta-card');
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       targets.forEach((element) => element.classList.add('visible'));
       return;
@@ -535,10 +573,174 @@
     }, 2200);
   }
 
+  function initDemo() {
+    const buttons = $$('[data-demo-tab]');
+    const panels = $$('[data-demo-panel]');
+    if (!buttons.length || !panels.length) return;
+
+    const select = (button) => {
+      const name = button.dataset.demoTab;
+      buttons.forEach((item) => {
+        const active = item === button;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.demoPanel !== name;
+      });
+    };
+
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => select(button));
+      button.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const next = buttons[(index + step + buttons.length) % buttons.length];
+        next.focus();
+        select(next);
+      });
+    });
+  }
+
+  function initFaq() {
+    const button = $('#faq-toggle-all');
+    const items = $$('.faq-item');
+    if (!button || !items.length) return;
+    const label = $('span', button);
+    const sync = () => {
+      const allOpen = items.every((item) => item.open);
+      if (label) label.textContent = allOpen ? 'Свернуть всё' : 'Развернуть всё';
+    };
+    button.addEventListener('click', () => {
+      const open = !items.every((item) => item.open);
+      items.forEach((item) => { item.open = open; });
+      sync();
+    });
+    items.forEach((item) => item.addEventListener('toggle', sync));
+    sync();
+  }
+
+  function initScrollUI() {
+    const bar = $('#scroll-progress');
+    const toTop = $('#to-top');
+    const navLinks = $$('.nav a[href^="#"]');
+    const sections = navLinks
+      .map((link) => $(link.getAttribute('href')))
+      .filter(Boolean);
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (bar) bar.style.width = `${max ? Math.min(100, (window.scrollY / max) * 100) : 0}%`;
+      if (toTop) toTop.hidden = window.scrollY < 500;
+
+      const marker = window.scrollY + Math.min(180, window.innerHeight * 0.3);
+      let active = '';
+      sections.forEach((section) => {
+        const top = section.getBoundingClientRect().top + window.scrollY;
+        if (top <= marker) active = section.id;
+      });
+      navLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.getAttribute('href') === `#${active}`);
+      });
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    update();
+
+    if (toTop) {
+      toTop.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
+    }
+  }
+
+  function initCopyLink() {
+    const button = $('#copy-download');
+    if (!button) return;
+    const label = $('span', button);
+    let timer = 0;
+
+    button.addEventListener('click', async () => {
+      const url = button.dataset.url || '';
+      if (!url) return;
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        }
+      } catch { /* fall back to the legacy method below */ }
+      if (!copied) {
+        const area = document.createElement('textarea');
+        area.value = url;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { copied = document.execCommand('copy'); } catch { copied = false; }
+        area.remove();
+      }
+      if (!copied) return;
+      button.classList.add('copied');
+      if (label) label.textContent = 'Ссылка скопирована';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        button.classList.remove('copied');
+        if (label) label.textContent = 'Скопировать ссылку';
+      }, 2200);
+    });
+  }
+
+  function initSpotlight() {
+    if (!window.matchMedia || window.matchMedia('(pointer: coarse)').matches) return;
+    $$('.feature-card, .step-card, .benefit-card').forEach((card) => {
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--spot-x', `${(event.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--spot-y', `${(event.clientY - rect.top).toFixed(1)}px`);
+      });
+    });
+  }
+
+  function initParallax() {
+    const visual = $('#hero-visual');
+    const scene = $('.scene');
+    if (!visual || !scene || !window.matchMedia) return;
+    if (window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    visual.addEventListener('pointermove', (event) => {
+      const rect = visual.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      scene.style.setProperty('--px', `${(-x * 12).toFixed(1)}px`);
+      scene.style.setProperty('--py', `${(-y * 10).toFixed(1)}px`);
+    });
+    visual.addEventListener('pointerleave', () => {
+      scene.style.setProperty('--px', '0px');
+      scene.style.setProperty('--py', '0px');
+    });
+  }
+
   function init() {
     setRepoLinks();
     initHeader();
     initReveal();
+    initDemo();
+    initFaq();
+    initScrollUI();
+    initCopyLink();
+    initSpotlight();
+    initParallax();
 
     const year = $('#year');
     if (year) year.textContent = String(new Date().getFullYear());

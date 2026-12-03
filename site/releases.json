@@ -1,5 +1,24 @@
 {
-  "generatedAt": "2026-11-12T18:50:18.828Z",
+  "generatedAt": "2026-12-03T10:16:17.758Z",
   "repo": "Hazik8/YLaYncher",
-  "releases": []
+  "releases": [
+    {
+      "tag": "v1.0.0",
+      "name": "Y.LaYncher 1.0.0",
+      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.0.0",
+      "publishedAt": "2026-11-14T19:10:18Z",
+      "prerelease": false,
+      "body": "Первый публичный релиз Y.LaYncher.\n\n- Добавлены каталог модов Modrinth и CurseForge с установкой и управлением модами.\n- Добавлен редактор скинов с 3D-предпросмотром и загрузкой для Microsoft-аккаунтов.\n- Улучшены вход через Microsoft и интеграция лаунчера.\n\nWindows x64: скачайте Y.LaYncher.Setup.exe ниже.",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.0.0/Y.LaYncher.Setup.exe",
+          "size": 82327346,
+          "downloads": 3,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 3
+    }
+  ]
 }
