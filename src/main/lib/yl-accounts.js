@@ -3,14 +3,32 @@
 /*
  * Клиент единой системы аккаунтов YLaYncher.
  * Лаунчер и сайт обращаются к одному и тому же серверу (server/).
- * Никаких секретов в коде: адрес API задаётся переменной YL_ACCOUNTS_API,
- * а токен сессии хранится в config.json через safeStorage (см. Store).
+ *
+ * Адрес API берётся в таком порядке:
+ *   1. переменная окружения YL_ACCOUNTS_API (удобно для разработки);
+ *   2. accounts-config.json, который попадает внутрь установщика
+ *      (записывается командой npm run accounts:config);
+ *   3. ошибка API_NOT_CONFIGURED.
+ *
+ * Секретов в коде нет, токен сессии хранится в config.json через
+ * safeStorage (см. Store).
  */
 
+function bakedBaseUrl() {
+  try {
+    const config = require('./accounts-config.json');
+    return String(config?.apiBase || '');
+  } catch {
+    return '';
+  }
+}
+
 function baseUrl() {
-  const url = String(process.env.YL_ACCOUNTS_API || '').trim().replace(/\/+$/, '');
+  const url = String(process.env.YL_ACCOUNTS_API || bakedBaseUrl()).trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) {
-    const error = new Error('Сервер аккаунтов не настроен: задайте YL_ACCOUNTS_API');
+    const error = new Error(
+      'Сервер аккаунтов не настроен: задайте YL_ACCOUNTS_API или apiBase в src/main/lib/accounts-config.json',
+    );
     error.code = 'API_NOT_CONFIGURED';
     throw error;
   }
@@ -29,7 +47,9 @@ async function call(path, options = {}) {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      // Render на бесплатном тарифе «засыпает»; первый запрос может
+      // поднимать контейнер 30–50 секунд, поэтому таймаут с запасом.
+      signal: AbortSignal.timeout(60000),
     });
   } catch (error) {
     if (error?.code === 'API_NOT_CONFIGURED') throw error;

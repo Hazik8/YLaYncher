@@ -14,7 +14,9 @@
     "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs",
     "accounts:start": "npm --prefix server run start",
     "accounts:dev": "npm --prefix server run dev",
-    "accounts:test": "npm --prefix server test"
+    "accounts:test": "npm --prefix server test",
+    "accounts:config": "node scripts/write-accounts-config.mjs",
+    "predist": "node scripts/write-accounts-config.mjs"
   },
   "devDependencies": {
     "electron": "^33.2.0",

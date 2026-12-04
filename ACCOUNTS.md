@@ -101,8 +101,19 @@ await window.api.ylAccount.updateProfile({ nickname, avatarUrl });
 await window.api.ylAccount.logout();
 ```
 
-Перед запуском лаунчера задайте `YL_ACCOUNTS_API=https://api.example.com`. Без него
-вызовы честно возвращают `API_NOT_CONFIGURED` — локальной подмены аккаунтов нет.
+Адрес API берётся из переменной `YL_ACCOUNTS_API`, а если её нет — из файла
+`src/main/lib/accounts-config.json`, который попадает внутрь установщика. Для
+сборки «из коробки» запишите адрес и соберите установщик:
+
+```powershell
+$env:YL_ACCOUNTS_API = "https://yl-accounts-api.onrender.com"
+npm.cmd run accounts:config
+npm.cmd run dist
+```
+
+`npm run dist` сам вызывает `accounts:config` и сохраняет текущий адрес, если
+переменная не задана. Без адреса вызовы честно возвращают `API_NOT_CONFIGURED` —
+локальной подмены аккаунтов нет.
 Сессия хранится в `%APPDATA%\y-layncher\config.json` в запечатанном виде (`enc:` через
 `safeStorage`) и не попадает в рендерер через `config:get`.
 
