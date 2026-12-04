@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: yl-accounts-api
+    env: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node src/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        sync: false
+      - key: PUBLIC_URL
+        required: true
+      - key: YL_SITE_URL
+        required: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: COOKIE_SAMESITE
+        value: "none"
+      - key: YL_DB_FILE
+        value: "/opt/render/project/server/data/accounts.sqlite"
+      - key: SESSION_DAYS
+        value: "30"
+      - key: VERIFY_HOURS
+        value: "24"
+      - key: RESET_HOURS
+        value: "1"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "0"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        value: "YLaYncher <no-reply@ylayncher.local>"
+    disk:
+      name: yl-data
+      mountPath: /opt/render/project/server/data
+      sizeGB: 1
