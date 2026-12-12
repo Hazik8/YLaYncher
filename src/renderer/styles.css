@@ -3052,6 +3052,17 @@ select option {
 .mods-target strong {
   color: var(--text);
 }
+.mods-key-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mods-key-clear {
+  color: var(--red);
+}
 .mods-key-banner {
   display: grid;
   grid-template-columns: 1fr auto;

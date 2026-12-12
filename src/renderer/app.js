@@ -44,6 +44,7 @@ const state = {
   modsHasMore: false,
   installedMods: [],
   curseforgeKeySet: false,
+  modsKeyEditing: false,
   skinTool: 'brush',
   skinColor: '#c9a07a',
   skinZoom: 6,
@@ -2376,8 +2377,10 @@ function setModsKind(kind) {
 
 function updateModsKeyBanner() {
   const banner = $('#mods-key-banner');
-  if (!banner) return;
-  banner.hidden = !(state.modsSource === 'curseforge' && !state.curseforgeKeySet);
+  const current = $('#mods-key-current');
+  const isCf = state.modsSource === 'curseforge';
+  if (banner) banner.hidden = !(isCf && (!state.curseforgeKeySet || state.modsKeyEditing));
+  if (current) current.hidden = !(isCf && state.curseforgeKeySet && !state.modsKeyEditing);
 }
 
 function updateModsSourceStates() {
@@ -3509,12 +3512,33 @@ function bindEvents() {
     try {
       await api.modsSetCurseForgeKey(key);
       state.curseforgeKeySet = true;
+      state.modsKeyEditing = false;
       if (input) input.value = '';
       updateModsKeyBanner();
       updateModsSourceStates();
       toast('Ключ сохранён', 'CurseForge готов к поиску');
     } catch (error) {
       toast('Не удалось сохранить ключ', error?.message || 'Ошибка', 'error');
+    }
+  });
+  $('#mods-key-input')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') $('#mods-key-save')?.click();
+  });
+  $('#mods-key-change')?.addEventListener('click', () => {
+    state.modsKeyEditing = true;
+    updateModsKeyBanner();
+    setTimeout(() => $('#mods-key-input')?.focus(), 30);
+  });
+  $('#mods-key-clear')?.addEventListener('click', async () => {
+    try {
+      await api.modsSetCurseForgeKey('');
+      state.curseforgeKeySet = false;
+      state.modsKeyEditing = false;
+      updateModsKeyBanner();
+      updateModsSourceStates();
+      toast('Ключ удалён', 'Введите новый ключ в баннере выше', 'info', 3500);
+    } catch (error) {
+      toast('Не удалось удалить ключ', error?.message || 'Ошибка', 'error');
     }
   });
   $('#mods-key-open')?.addEventListener('click', () =>
