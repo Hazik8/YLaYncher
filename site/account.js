@@ -94,86 +94,22 @@
     });
   }
 
-  // Иконка аккаунта по нику — так же, как в лаунчере (mc-heads.net).
-  // Для ников вне формата Minecraft (кириллица, пробелы, длиннее 16) внешний
-  // сервис вернёт чужую голову Steve, поэтому их не используем — покажем инициалы.
-  function nicknameAvatarUrl(nickname) {
-    const name = String(nickname || '').trim();
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return '';
-    return `https://mc-heads.net/avatar/${encodeURIComponent(name)}/128`;
-  }
-
-  // Пробуем URL по очереди: кастомный аватар -> иконка по нику -> onFail (инициалы).
-  // Раньше битая ссылка на аватар оставляла сломанную картинку в профиле.
-  function loadAvatarImage(img, urls, onLoad, onFail) {
-    const queue = (urls || []).filter(Boolean);
-    const next = () => {
-      const url = queue.shift();
-      if (!url) {
-        if (onFail) onFail();
-        return;
-      }
-      img.onerror = () => next();
-      img.onload = () => {
-        img.onerror = null;
-        img.onload = null;
-        if (onLoad) onLoad();
-      };
-      img.src = url;
-    };
-    next();
-  }
-
-  function avatarInitials(nickname) {
-    return (String(nickname || '').trim() || 'YL').slice(0, 2).toUpperCase();
-  }
-
   async function syncHeader() {
     const links = $$('[data-account-link]');
-    const chip = $('#header-account-chip');
-    if (!links.length && !chip) return;
+    if (!links.length) return;
     try {
       const data = await request('/api/auth/me');
-      const user = data.user;
       links.forEach((link) => {
-        link.textContent = user.nickname;
+        link.textContent = data.user.nickname;
         link.href = 'profile.html';
         link.classList.add('is-signed-in');
       });
-      if (chip) {
-        chip.hidden = false;
-        const nameEl = $('.account-chip-name', chip);
-        if (nameEl) nameEl.textContent = user.nickname;
-        const initialsEl = $('.account-chip-initials', chip);
-        if (initialsEl) initialsEl.textContent = avatarInitials(user.nickname);
-        const img = $('img', chip);
-        if (img) {
-          const urls = [];
-          if (/^https:\/\//i.test(user.avatarUrl || '')) urls.push(user.avatarUrl);
-          const byNickname = nicknameAvatarUrl(user.nickname);
-          if (byNickname) urls.push(byNickname);
-          if (urls.length) {
-            img.style.display = '';
-            loadAvatarImage(
-              img,
-              urls,
-              () => { img.style.display = ''; },
-              () => { img.style.display = 'none'; },
-            );
-          } else {
-            img.removeAttribute('src');
-            img.style.display = 'none';
-          }
-        }
-      }
     } catch {
       links.forEach((link) => {
         link.textContent = 'Войти';
         link.href = 'login.html';
         link.classList.remove('is-signed-in');
       });
-      // Кнопки «Войти» на главной больше нет: чип виден только авторизованным.
-      if (chip) chip.hidden = true;
     }
   }
 
@@ -344,31 +280,13 @@
       const avatar = $('#profile-avatar');
       if (avatar) {
         avatar.textContent = '';
-        const initials = document.createElement('span');
-        initials.textContent = avatarInitials(user.nickname);
-        const urls = [];
-        if (/^https:\/\//i.test(user.avatarUrl || '')) urls.push(user.avatarUrl);
-        const byNickname = nicknameAvatarUrl(user.nickname);
-        if (byNickname) urls.push(byNickname);
-        if (urls.length) {
+        if (/^https:\/\//i.test(user.avatarUrl)) {
           const image = document.createElement('img');
-          image.alt = user.nickname || 'Аватар';
-          image.style.display = 'none';
+          image.src = user.avatarUrl;
+          image.alt = 'Аватар';
           avatar.appendChild(image);
-          avatar.appendChild(initials);
-          loadAvatarImage(
-            image,
-            urls,
-            () => {
-              image.style.display = '';
-              initials.remove();
-            },
-            () => {
-              image.remove();
-            },
-          );
         } else {
-          avatar.appendChild(initials);
+          avatar.textContent = (user.nickname || 'YL').slice(0, 2).toUpperCase();
         }
       }
       const values = {
