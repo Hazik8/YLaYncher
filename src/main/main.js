@@ -15,6 +15,7 @@ const {
   getJavaCandidates,
   pickFolder,
   pickJavaFile,
+  pickModpackFile,
   openPath,
   openExternal,
 } = require('./lib/system');
@@ -47,6 +48,8 @@ const {
   installModrinthModpack,
   searchCurseForgeModpacks,
   installCurseForgeModpack,
+  peekModpack,
+  installLocalModpack,
 } = require('./lib/modpacks');
 
 let mainWindow = null;
@@ -764,6 +767,90 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('modpacks:install-file', async (_event, payload = {}) => {
+    const filePath = String(payload.filePath || '');
+    if (!filePath) {
+      return { ok: false, code: 'MODPACK_NOT_SELECTED', error: 'Не выбран файл сборки' };
+    }
+    let peek;
+    try {
+      peek = peekModpack(filePath);
+    } catch (error) {
+      return { ok: false, code: error?.code || 'BAD_PACK_FILE', error: error?.message || 'Не удалось открыть файл сборки' };
+    }
+    const title = String(payload.name || peek.name || 'Сборка').trim() || 'Сборка';
+    let name = title.slice(0, 40);
+    let counter = 2;
+    while (store.get().instances.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      name = `${title} (${counter})`.slice(0, 40);
+      counter += 1;
+    }
+    const instance = store.createInstance({ name, versionId: 'latest-release' });
+    const instanceDir = store.effectiveGameDir(instance);
+    const sharedDir = store.gameDir();
+    const progress = (stage, message, percent) =>
+      send('modpack:progress', { stage, message, percent, pack: name });
+
+    const ensureVersion = async ({ gameVersion, loader, loaderVersion }) => {
+      if (!gameVersion) throw new Error('В сборке не указана версия Minecraft');
+      const record = await installVersion({
+        versionId: gameVersion,
+        loader: loader || 'vanilla',
+        loaderVersion,
+        gameDir: sharedDir,
+        onProgress: (entry) => progress('loader', entry.message, entry.percent),
+        isCancelled: () => false,
+      });
+      return record.id;
+    };
+
+    try {
+      progress('download', `Установка сборки «${name}» из файла…`, 0);
+      const result = await installLocalModpack({
+        filePath,
+        instanceDir,
+        apiKey: store.getSettings().curseforgeApiKey,
+        ensureVersion,
+        onProgress: (entry) => progress(entry.stage, entry.message, entry.percent),
+      });
+      if (result.recordId) {
+        try {
+          store.updateInstance(instance.id, { versionId: result.recordId });
+          store.patchSettings({ selectedVersion: result.recordId });
+        } catch {
+          /* ignore */
+        }
+      } else if (peek.gameVersion) {
+        try {
+          store.updateInstance(instance.id, { versionId: peek.gameVersion });
+        } catch {
+          /* ignore */
+        }
+      }
+      store.selectInstance(instance.id);
+      progress('done', `Сборка «${name}» установлена`, 100);
+      return {
+        ok: true,
+        instance: { ...store.getInstance(instance.id), gameDir: instanceDir },
+        config: store.publicConfig(),
+        ...result,
+      };
+    } catch (error) {
+      try {
+        store.removeInstance(instance.id);
+      } catch {
+        /* ignore */
+      }
+      await fs.promises.rm(instanceDir, { recursive: true, force: true }).catch(() => {});
+      send('modpack:error', { error: error?.message || 'Не удалось установить сборку', pack: name });
+      return {
+        ok: false,
+        code: error?.code || 'MODPACK_INSTALL_FAILED',
+        error: error?.message || 'Не удалось установить сборку',
+      };
+    }
+  });
+
   ipcMain.handle('skins:current', async () => {
     const account = store.getSelectedAccount();
     if (!account || account.type !== 'microsoft') {
@@ -1013,6 +1100,10 @@ function registerIpc() {
 
   ipcMain.handle('system:pick-java', async (_event, { defaultPath } = {}) =>
     pickJavaFile(defaultPath),
+  );
+
+  ipcMain.handle('system:pick-modpack', async (_event, { defaultPath } = {}) =>
+    pickModpackFile(defaultPath),
   );
 
   ipcMain.handle('system:open-path', async (_event, { target }) => openPath(target));

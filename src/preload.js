@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('api', {
 
   modpacksSearch: (payload) => ipcRenderer.invoke('modpacks:search', payload),
   modpacksInstall: (payload) => ipcRenderer.invoke('modpacks:install', payload),
+  modpacksInstallFile: (payload) => ipcRenderer.invoke('modpacks:install-file', payload),
+  pickModpackFile: (defaultPath) => ipcRenderer.invoke('system:pick-modpack', { defaultPath }),
   onModpackProgress: subscribe('modpack:progress'),
   onModpackError: subscribe('modpack:error'),
 

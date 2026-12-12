@@ -110,42 +110,28 @@ async function searchModrinthModpacks({ query = '', gameVersion = '', loader = '
   };
 }
 
-async function installModrinthModpack({ projectId, gameVersion = '', loader = '', instanceDir, cacheDir, ensureVersion, onProgress } = {}) {
-  if (!projectId) throw friendlyError('Не выбрана сборка для установки', 'MODPACK_NOT_SELECTED');
+function mrpackLoader(dependencies = {}, gameVersion = '') {
+  const warnings = [];
+  if (dependencies['fabric-loader']) {
+    return { loader: 'fabric', loaderVersion: String(dependencies['fabric-loader']), warnings };
+  }
+  if (dependencies.neoforge) {
+    return { loader: 'neoforge', loaderVersion: stripGamePrefix(dependencies.neoforge, gameVersion), warnings };
+  }
+  if (dependencies.forge) {
+    return { loader: 'forge', loaderVersion: stripGamePrefix(dependencies.forge, gameVersion), warnings };
+  }
+  if (dependencies['quilt-loader']) {
+    warnings.push('Сборка на Quilt: установлен ванильный клиент, загрузчик Quilt нужно поставить вручную.');
+  }
+  return { loader: 'vanilla', loaderVersion: null, warnings };
+}
+
+async function installModrinthModpackFromZip({ zipPath, instanceDir, fallbackGameVersion = '', ensureVersion, onProgress } = {}) {
   if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
   const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
 
-  const params = new URLSearchParams();
-  if (gameVersion) params.set('game_versions', JSON.stringify([gameVersion]));
-  const loaderKey = normalizeLoader(loader);
-  if (loaderKey) params.set('loaders', JSON.stringify([LOADERS[loaderKey].modrinth]));
-  const versions = await fetchJson(
-    `${MODRINTH_API}/project/${encodeURIComponent(projectId)}/version${params.toString() ? `?${params}` : ''}`,
-  );
-  if (!Array.isArray(versions) || !versions.length) {
-    throw friendlyError('У сборки нет доступной версии для выбранных фильтров', 'NO_COMPATIBLE_VERSION');
-  }
-  let packFile = null;
-  for (const version of versions) {
-    const files = Array.isArray(version.files) ? version.files : [];
-    packFile =
-      files.find((file) => file.primary && /\.mrpack$/i.test(file.filename || '')) ||
-      files.find((file) => /\.mrpack$/i.test(file.filename || '')) ||
-      null;
-    if (packFile) break;
-  }
-  if (!packFile) throw friendlyError('В выбранной версии сборки нет файла .mrpack', 'NO_MRPACK_FILE');
-
-  report('download', `Скачивание сборки ${packFile.filename}…`, 0);
-  const packDir = path.join(cacheDir || instanceDir, 'modpacks');
-  await fsp.mkdir(packDir, { recursive: true });
-  const packPath = path.join(packDir, path.basename(packFile.filename));
-  await downloadFile(packFile.url, packPath, {
-    sha1: packFile.hashes?.sha1,
-    verifyExisting: true,
-  });
-
-  const zip = new AdmZip(packPath);
+  const zip = new AdmZip(zipPath);
   const indexEntry = zip.getEntry('modrinth.index.json');
   if (!indexEntry) throw friendlyError('В пакете нет modrinth.index.json — файл повреждён', 'BAD_MRPACK');
   let index;
@@ -155,22 +141,8 @@ async function installModrinthModpack({ projectId, gameVersion = '', loader = ''
     throw friendlyError('Не удалось прочитать modrinth.index.json', 'BAD_MRPACK');
   }
   const dependencies = index.dependencies || {};
-  const packGameVersion = String(dependencies.minecraft || gameVersion || '');
-  const warnings = [];
-  let packLoader = 'vanilla';
-  let loaderVersion = null;
-  if (dependencies['fabric-loader']) {
-    packLoader = 'fabric';
-    loaderVersion = String(dependencies['fabric-loader']);
-  } else if (dependencies.neoforge) {
-    packLoader = 'neoforge';
-    loaderVersion = stripGamePrefix(dependencies.neoforge, packGameVersion);
-  } else if (dependencies.forge) {
-    packLoader = 'forge';
-    loaderVersion = stripGamePrefix(dependencies.forge, packGameVersion);
-  } else if (dependencies['quilt-loader']) {
-    warnings.push('Сборка на Quilt: установлен ванильный клиент, загрузчик Quilt нужно поставить вручную.');
-  }
+  const packGameVersion = String(dependencies.minecraft || fallbackGameVersion || '');
+  const { loader: packLoader, loaderVersion, warnings } = mrpackLoader(dependencies, packGameVersion);
 
   const files = (Array.isArray(index.files) ? index.files : []).filter(
     (file) => file?.path && Array.isArray(file.downloads) && file.downloads.length && file.env?.client !== 'unsupported',
@@ -210,6 +182,50 @@ async function installModrinthModpack({ projectId, gameVersion = '', loader = ''
     loader: packLoader,
     warnings,
   };
+}
+
+async function installModrinthModpack({ projectId, gameVersion = '', loader = '', instanceDir, cacheDir, ensureVersion, onProgress } = {}) {
+  if (!projectId) throw friendlyError('Не выбрана сборка для установки', 'MODPACK_NOT_SELECTED');
+  if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
+  const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
+
+  const params = new URLSearchParams();
+  if (gameVersion) params.set('game_versions', JSON.stringify([gameVersion]));
+  const loaderKey = normalizeLoader(loader);
+  if (loaderKey) params.set('loaders', JSON.stringify([LOADERS[loaderKey].modrinth]));
+  const versions = await fetchJson(
+    `${MODRINTH_API}/project/${encodeURIComponent(projectId)}/version${params.toString() ? `?${params}` : ''}`,
+  );
+  if (!Array.isArray(versions) || !versions.length) {
+    throw friendlyError('У сборки нет доступной версии для выбранных фильтров', 'NO_COMPATIBLE_VERSION');
+  }
+  let packFile = null;
+  for (const version of versions) {
+    const files = Array.isArray(version.files) ? version.files : [];
+    packFile =
+      files.find((file) => file.primary && /\.mrpack$/i.test(file.filename || '')) ||
+      files.find((file) => /\.mrpack$/i.test(file.filename || '')) ||
+      null;
+    if (packFile) break;
+  }
+  if (!packFile) throw friendlyError('В выбранной версии сборки нет файла .mrpack', 'NO_MRPACK_FILE');
+
+  report('download', `Скачивание сборки ${packFile.filename}…`, 0);
+  const packDir = path.join(cacheDir || instanceDir, 'modpacks');
+  await fsp.mkdir(packDir, { recursive: true });
+  const packPath = path.join(packDir, path.basename(packFile.filename));
+  await downloadFile(packFile.url, packPath, {
+    sha1: packFile.hashes?.sha1,
+    verifyExisting: true,
+  });
+
+  return installModrinthModpackFromZip({
+    zipPath: packPath,
+    instanceDir,
+    fallbackGameVersion: gameVersion,
+    ensureVersion,
+    onProgress,
+  });
 }
 
 /* ------------------------------------------------------------------ CurseForge */
@@ -292,48 +308,30 @@ function parseCurseForgeLoader(manifest) {
   return { loader: 'vanilla', loaderVersion: null, unknownLoader: name };
 }
 
-async function installCurseForgeModpack({ projectId, gameVersion = '', loader = '', apiKey = '', instanceDir, cacheDir, ensureVersion, onProgress } = {}) {
-  if (!apiKey) {
-    throw friendlyError(
-      'Для установки из CurseForge нужен API-ключ.',
-      'CURSEFORGE_KEY_REQUIRED',
-    );
-  }
-  if (!projectId) throw friendlyError('Не выбрана сборка для установки', 'MODPACK_NOT_SELECTED');
-  if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
-  const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
-  const headers = curseForgeHeaders(apiKey);
-
-  const params = new URLSearchParams({ pageSize: '50' });
-  if (gameVersion) params.set('gameVersion', String(gameVersion));
-  const loaderKey = normalizeLoader(loader);
-  if (loaderKey) params.set('modLoaderType', String(LOADERS[loaderKey].curseforge));
-  const data = await fetchJson(`${CURSEFORGE_API}/mods/${encodeURIComponent(projectId)}/files?${params}`, { headers });
-  const files = (Array.isArray(data?.data) ? data.data : []).filter((file) => file?.fileName);
-  if (!files.length) throw friendlyError('У сборки нет файлов для выбранных фильтров', 'NO_COMPATIBLE_VERSION');
-  const release = files.filter((file) => file.releaseType === 1);
-  const pool = release.length ? release : files;
-  pool.sort((a, b) => new Date(b.fileDate || 0).getTime() - new Date(a.fileDate || 0).getTime());
-  const packFile = pool[0];
-  const packUrl = curseForgeFileUrl(packFile);
-  if (!packUrl) throw friendlyError('CurseForge не выдал ссылку на файл сборки', 'NO_FILE');
-
-  report('download', `Скачивание сборки ${packFile.fileName}…`, 0);
-  const packDir = path.join(cacheDir || instanceDir, 'modpacks');
-  await fsp.mkdir(packDir, { recursive: true });
-  const packPath = path.join(packDir, path.basename(packFile.fileName));
-  await downloadFile(packUrl, packPath, { size: Number(packFile.fileLength) || undefined });
-
-  const zip = new AdmZip(packPath);
+function readCurseForgeManifest(zip) {
   const manifestEntry = zip.getEntry('manifest.json');
   if (!manifestEntry) throw friendlyError('В архиве сборки нет manifest.json', 'BAD_MODPACK');
-  let manifest;
   try {
-    manifest = JSON.parse(zip.readAsText(manifestEntry));
+    return JSON.parse(zip.readAsText(manifestEntry));
   } catch {
     throw friendlyError('Не удалось прочитать manifest.json сборки', 'BAD_MODPACK');
   }
-  const packGameVersion = String(manifest?.minecraft?.version || gameVersion || '');
+}
+
+async function installCurseForgePackFromZip({ zipPath, apiKey = '', fallbackGameVersion = '', instanceDir, ensureVersion, onProgress } = {}) {
+  if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
+  const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
+
+  const zip = new AdmZip(zipPath);
+  const manifest = readCurseForgeManifest(zip);
+  if (!apiKey) {
+    throw friendlyError(
+      'Для скачивания модов сборки с CurseForge нужен API-ключ: добавьте его на вкладке «Моды» (источник CurseForge) и повторите установку.',
+      'CURSEFORGE_KEY_REQUIRED',
+    );
+  }
+  const headers = curseForgeHeaders(apiKey);
+  const packGameVersion = String(manifest?.minecraft?.version || fallbackGameVersion || '');
   const { loader: packLoader, loaderVersion, unknownLoader } = parseCurseForgeLoader(manifest);
   const warnings = [];
   if (unknownLoader) warnings.push(`Неизвестный загрузчик сборки (${unknownLoader}) — установлен ванильный клиент.`);
@@ -387,10 +385,156 @@ async function installCurseForgeModpack({ projectId, gameVersion = '', loader = 
   };
 }
 
+async function installCurseForgeModpack({ projectId, gameVersion = '', loader = '', apiKey = '', instanceDir, cacheDir, ensureVersion, onProgress } = {}) {
+  if (!apiKey) {
+    throw friendlyError(
+      'Для установки из CurseForge нужен API-ключ.',
+      'CURSEFORGE_KEY_REQUIRED',
+    );
+  }
+  if (!projectId) throw friendlyError('Не выбрана сборка для установки', 'MODPACK_NOT_SELECTED');
+  if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
+  const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
+  const headers = curseForgeHeaders(apiKey);
+
+  const params = new URLSearchParams({ pageSize: '50' });
+  if (gameVersion) params.set('gameVersion', String(gameVersion));
+  const loaderKey = normalizeLoader(loader);
+  if (loaderKey) params.set('modLoaderType', String(LOADERS[loaderKey].curseforge));
+  const data = await fetchJson(`${CURSEFORGE_API}/mods/${encodeURIComponent(projectId)}/files?${params}`, { headers });
+  const files = (Array.isArray(data?.data) ? data.data : []).filter((file) => file?.fileName);
+  if (!files.length) throw friendlyError('У сборки нет файлов для выбранных фильтров', 'NO_COMPATIBLE_VERSION');
+  const release = files.filter((file) => file.releaseType === 1);
+  const pool = release.length ? release : files;
+  pool.sort((a, b) => new Date(b.fileDate || 0).getTime() - new Date(a.fileDate || 0).getTime());
+  const packFile = pool[0];
+  const packUrl = curseForgeFileUrl(packFile);
+  if (!packUrl) throw friendlyError('CurseForge не выдал ссылку на файл сборки', 'NO_FILE');
+
+  report('download', `Скачивание сборки ${packFile.fileName}…`, 0);
+  const packDir = path.join(cacheDir || instanceDir, 'modpacks');
+  await fsp.mkdir(packDir, { recursive: true });
+  const packPath = path.join(packDir, path.basename(packFile.fileName));
+  await downloadFile(packUrl, packPath, { size: Number(packFile.fileLength) || undefined });
+
+  return installCurseForgePackFromZip({
+    zipPath: packPath,
+    apiKey,
+    fallbackGameVersion: gameVersion,
+    instanceDir,
+    ensureVersion,
+    onProgress,
+  });
+}
+
+/* ------------------------------------------------------- локальный файл сборки */
+
+function openPackZip(filePath) {
+  try {
+    return new AdmZip(filePath);
+  } catch {
+    throw friendlyError('Не удалось открыть архив сборки — файл повреждён или выбран не архив', 'BAD_PACK_FILE');
+  }
+}
+
+function peekModpack(filePath) {
+  const zip = openPackZip(filePath);
+  const baseName = path.basename(String(filePath || 'pack')).replace(/\.(zip|mrpack)$/i, '') || 'Сборка';
+  if (zip.getEntry('modrinth.index.json')) {
+    let index = null;
+    try {
+      index = JSON.parse(zip.readAsText('modrinth.index.json'));
+    } catch {
+      throw friendlyError('Не удалось прочитать modrinth.index.json', 'BAD_MRPACK');
+    }
+    const dependencies = index.dependencies || {};
+    const gameVersion = String(dependencies.minecraft || '');
+    const { loader, loaderVersion } = mrpackLoader(dependencies, gameVersion);
+    return {
+      format: 'modrinth',
+      name: String(index.name || baseName),
+      version: String(index.versionId || ''),
+      gameVersion,
+      loader,
+      loaderVersion,
+      files: Array.isArray(index.files) ? index.files.length : 0,
+    };
+  }
+  if (zip.getEntry('manifest.json')) {
+    const manifest = readCurseForgeManifest(zip);
+    const gameVersion = String(manifest?.minecraft?.version || '');
+    const { loader, loaderVersion } = parseCurseForgeLoader(manifest);
+    return {
+      format: 'curseforge',
+      name: String(manifest.name || baseName),
+      version: String(manifest.version || ''),
+      gameVersion,
+      loader,
+      loaderVersion,
+      files: (Array.isArray(manifest.files) ? manifest.files : []).filter((f) => f?.required !== false).length,
+    };
+  }
+  const jarCount = zip
+    .getEntries()
+    .filter((entry) => !entry.isDirectory && /^mods\//i.test(entry.entryName.replace(/\\/g, '/')) && /\.jar$/i.test(entry.entryName)).length;
+  return { format: 'plain', name: baseName, version: '', gameVersion: '', loader: 'vanilla', loaderVersion: null, files: jarCount };
+}
+
+async function installPlainPackZip({ zipPath, instanceDir, onProgress } = {}) {
+  const report = (stage, message, percent) => onProgress?.({ stage, message, percent });
+  const zip = openPackZip(zipPath);
+  const entries = zip.getEntries().filter((entry) => !entry.isDirectory);
+  let jars = 0;
+  let done = 0;
+  report('files', `Распаковка файлов: ${entries.length}…`, 0);
+  for (const entry of entries) {
+    const destination = safeJoin(instanceDir, entry.entryName);
+    if (!destination) continue;
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, entry.getData());
+    if (/^mods\//i.test(entry.entryName.replace(/\\/g, '/')) && /\.jar$/i.test(entry.entryName)) jars += 1;
+    done += 1;
+    if (done % 100 === 0) {
+      report('files', `Распаковка файлов: ${done} / ${entries.length}`, Math.round((done / entries.length) * 100));
+    }
+  }
+  report('files', `Распаковка завершена: ${entries.length} файлов`, 100);
+  return {
+    name: peekModpack(zipPath).name,
+    version: '',
+    files: jars,
+    overrides: 0,
+    recordId: null,
+    gameVersion: '',
+    loader: 'vanilla',
+    warnings: ['Обычный ZIP без manifest.json: загрузчик не установлен — выберите версию и загрузчик вручную на странице «Версии».'],
+  };
+}
+
+async function installLocalModpack({ filePath, instanceDir, apiKey = '', ensureVersion, onProgress } = {}) {
+  if (!filePath) throw friendlyError('Не выбран файл сборки', 'MODPACK_NOT_SELECTED');
+  if (!instanceDir) throw friendlyError('Не указана папка профиля', 'MODPACK_NO_INSTANCE');
+  const peek = peekModpack(filePath);
+  if (peek.format === 'modrinth') {
+    const result = await installModrinthModpackFromZip({ zipPath: filePath, instanceDir, ensureVersion, onProgress });
+    return { ...result, format: 'modrinth' };
+  }
+  if (peek.format === 'curseforge') {
+    const result = await installCurseForgePackFromZip({ zipPath: filePath, apiKey, instanceDir, ensureVersion, onProgress });
+    return { ...result, format: 'curseforge' };
+  }
+  const result = await installPlainPackZip({ zipPath: filePath, instanceDir, onProgress });
+  return { ...result, format: 'plain' };
+}
+
 module.exports = {
   searchModrinthModpacks,
   installModrinthModpack,
+  installModrinthModpackFromZip,
   searchCurseForgeModpacks,
   installCurseForgeModpack,
+  installCurseForgePackFromZip,
   parseCurseForgeLoader,
+  peekModpack,
+  installLocalModpack,
 };

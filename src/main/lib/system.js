@@ -412,6 +412,16 @@ async function pickFolder(defaultPath) {
   return result.canceled ? null : result.filePaths[0];
 }
 
+async function pickModpackFile(defaultPath) {
+  const result = await dialog.showOpenDialog({
+    title: 'Выберите файл сборки мода',
+    defaultPath: defaultPath || app.getPath('desktop'),
+    properties: ['openFile'],
+    filters: [{ name: 'Сборка мода (zip/mrpack)', extensions: ['zip', 'mrpack'] }],
+  });
+  return result.canceled ? null : result.filePaths[0];
+}
+
 async function pickJavaFile(defaultPath) {
   const result = await dialog.showOpenDialog({
     title: 'Выберите исполняемый файл Java',
@@ -451,6 +461,7 @@ module.exports = {
   getSystemInfo,
   pickFolder,
   pickJavaFile,
+  pickModpackFile,
   openPath,
   openExternal,
   probeJava,

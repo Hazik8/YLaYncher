@@ -2569,6 +2569,55 @@ async function installModFromCatalog(projectId) {
   }
 }
 
+async function finishModpackInstall(result, fallbackTitle) {
+  if (result.config) state.config = result.config;
+  if (result.instance?.versionId) state.selectedVersionId = result.instance.versionId;
+  for (const warning of result.warnings || []) addLogLine(`[Сборка] ${warning}`, 'launcher');
+  await loadVersions(false, true);
+  await loadInstalledMods();
+  renderAll();
+  loadInstanceDetails();
+  toast(
+    'Сборка установлена',
+    `${result.instance?.name || fallbackTitle || ''} · файлов: ${result.files || 0}`,
+    'success',
+    8000,
+  );
+  navigate('instances');
+}
+
+async function installModpackFromFile() {
+  if (state.modsLoading || state.running) {
+    toast(state.running ? 'Игра запущена' : 'Подождите', 'Сначала завершите текущую операцию.', 'error');
+    return;
+  }
+  const filePath = await api.pickModpackFile().catch(() => null);
+  if (!filePath) return;
+  const title = String(filePath).split(/[\\/]/).pop() || 'Сборка';
+  openConfirm({
+    title: 'Установить сборку из файла?',
+    text: `Файл <strong>${escapeHtml(title)}</strong> будет установлен в новый игровой профиль. Для CurseForge-сборок моды скачиваются с CurseForge — нужен API-ключ во вкладке CurseForge, если он ещё не добавлен.`,
+    confirmLabel: 'Установить сборку',
+    danger: false,
+    onConfirm: async () => {
+      state.modsLoading = true;
+      if (getSettings().showConsole) openConsole();
+      addLogLine(`[Сборка] Установка из файла «${title}»…`, 'launcher');
+      try {
+        const result = await api.modpacksInstallFile({ filePath });
+        if (!result?.ok) throw new Error(result?.error || 'Не удалось установить сборку');
+        await finishModpackInstall(result, title);
+      } catch (error) {
+        addLogLine(`[Сборка] Ошибка: ${error.message}`, 'launcher');
+        toast('Не удалось установить сборку', error?.message || 'Неизвестная ошибка', 'error', 9000);
+        openConsole();
+      } finally {
+        state.modsLoading = false;
+      }
+    },
+  });
+}
+
 async function installModpackFromCatalog(projectId, title) {
   if (!projectId || state.modsLoading) return;
   openConfirm({
@@ -2589,20 +2638,7 @@ async function installModpackFromCatalog(projectId, title) {
           loader: state.modsLoader,
         });
         if (!result?.ok) throw new Error(result?.error || 'Не удалось установить сборку');
-        if (result.config) state.config = result.config;
-        if (result.instance?.versionId) state.selectedVersionId = result.instance.versionId;
-        for (const warning of result.warnings || []) addLogLine(`[Сборка] ${warning}`, 'launcher');
-        await loadVersions(false, true);
-        await loadInstalledMods();
-        renderAll();
-        loadInstanceDetails();
-        toast(
-          'Сборка установлена',
-          `${result.instance?.name || title || ''} · файлов: ${result.files || 0}`,
-          'success',
-          8000,
-        );
-        navigate('instances');
+        await finishModpackInstall(result, title);
       } catch (error) {
         addLogLine(`[Сборка] Ошибка: ${error.message}`, 'launcher');
         toast('Не удалось установить сборку', error?.message || 'Неизвестная ошибка', 'error', 9000);
@@ -3457,6 +3493,7 @@ function bindEvents() {
   });
   $('#mods-more')?.addEventListener('click', () => searchModsPage(false));
   $('#mods-open-folder')?.addEventListener('click', () => handleAction('open-mods', $('#mods-open-folder')));
+  $('#mods-pack-file')?.addEventListener('click', () => installModpackFromFile());
   $('#mods-refresh')?.addEventListener('click', async () => {
     await Promise.all([loadModsStatus(), loadInstalledMods()]);
     toast('Список модов обновлён', '', 'info', 2000);
