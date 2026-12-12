@@ -238,6 +238,9 @@ function setAvatar(img, fallback, name) {
   if (!name) {
     img.classList.remove('loaded');
     img.removeAttribute('src');
+    // Иначе тот же ник после пустого аккаунта не загрузится повторно:
+    // dataset.url совпадёт, и функция вернётся, не выставив src.
+    delete img.dataset.url;
     if (fallback) fallback.textContent = '+';
     return;
   }
@@ -247,7 +250,11 @@ function setAvatar(img, fallback, name) {
   img.dataset.url = url;
   img.classList.remove('loaded');
   img.onload = () => img.classList.add('loaded');
-  img.onerror = () => img.classList.remove('loaded');
+  img.onerror = () => {
+    img.classList.remove('loaded');
+    // Не запоминаем битую загрузку: следующий рендер попробует ещё раз.
+    delete img.dataset.url;
+  };
   img.src = url;
 }
 
