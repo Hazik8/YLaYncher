@@ -40,6 +40,11 @@ contextBridge.exposeInMainWorld('api', {
   modsStatus: () => ipcRenderer.invoke('mods:status'),
   modsSetCurseForgeKey: (key) => ipcRenderer.invoke('mods:set-curseforge-key', { key }),
 
+  modpacksSearch: (payload) => ipcRenderer.invoke('modpacks:search', payload),
+  modpacksInstall: (payload) => ipcRenderer.invoke('modpacks:install', payload),
+  onModpackProgress: subscribe('modpack:progress'),
+  onModpackError: subscribe('modpack:error'),
+
   skinsCurrent: () => ipcRenderer.invoke('skins:current'),
   skinsUpload: (payload) => ipcRenderer.invoke('skins:upload', payload),
 
@@ -70,19 +75,6 @@ contextBridge.exposeInMainWorld('api', {
   updatesCheck: () => ipcRenderer.invoke('update:check'),
   updatesDownload: () => ipcRenderer.invoke('update:download'),
   updatesInstall: () => ipcRenderer.invoke('update:install'),
-
-  // YLaYncher Accounts — тот же сервер, что и у сайта.
-  ylAccount: {
-    status: () => ipcRenderer.invoke('yl-account:status'),
-    register: (credentials) => ipcRenderer.invoke('yl-account:register', credentials),
-    verify: (token) => ipcRenderer.invoke('yl-account:verify', token),
-    login: (credentials) => ipcRenderer.invoke('yl-account:login', credentials),
-    me: () => ipcRenderer.invoke('yl-account:me'),
-    updateProfile: (patch) => ipcRenderer.invoke('yl-account:update', patch),
-    logout: () => ipcRenderer.invoke('yl-account:logout'),
-    forgot: (email) => ipcRenderer.invoke('yl-account:forgot', email),
-    reset: (payload) => ipcRenderer.invoke('yl-account:reset', payload),
-  },
 
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),

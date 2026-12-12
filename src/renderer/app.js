@@ -30,11 +30,11 @@ const state = {
   networkOk: false,
   lastLaunchStage: null,
   microsoftFlow: null,
-  ylAccount: null,
   mods: [],
   modsLoading: false,
   modsError: '',
   modsSource: 'modrinth',
+  modsKind: 'mods',
   modsQuery: '',
   modsVersion: '',
   modsLoader: '',
@@ -380,59 +380,6 @@ function microsoftLoginMarkup() {
     </button>`;
 }
 
-function ylAccountLoginMarkup() {
-  return `
-    <div class="yl-account-card">
-      <div class="yl-account-head">
-        <strong>Войти в YLaYncher</strong>
-        <small>Единый аккаунт для сайта и лаунчера</small>
-      </div>
-      <div id="yl-account-status" class="yl-account-status"></div>
-      <form id="yl-account-form" class="yl-account-form">
-        <div class="input-group">
-          <label for="yl-account-email">Электронная почта</label>
-          <input id="yl-account-email" type="email" autocomplete="email" required />
-        </div>
-        <div class="input-group">
-          <label for="yl-account-password">Пароль</label>
-          <input id="yl-account-password" type="password" autocomplete="current-password" required />
-        </div>
-        <p class="error-text" id="yl-account-error"></p>
-        <div class="yl-account-actions">
-          <button class="btn btn-primary" type="button" id="yl-account-login">Войти</button>
-          <button class="btn btn-ghost" type="button" id="yl-account-register">Регистрация</button>
-        </div>
-        <div class="yl-account-links">
-          <a href="#" id="yl-account-forgot" type="button">Забыли пароль?</a>
-        </div>
-      </form>
-      <form id="yl-account-register-form" class="yl-account-form" hidden>
-        <div class="input-group">
-          <label for="yl-reg-email">Электронная почта</label>
-          <input id="yl-reg-email" type="email" autocomplete="email" required />
-        </div>
-        <div class="input-group">
-          <label for="yl-reg-nickname">Никнейм</label>
-          <input id="yl-reg-nickname" type="text" minlength="3" maxlength="24" placeholder="Creeper" required />
-        </div>
-        <div class="input-group">
-          <label for="yl-reg-password">Пароль</label>
-          <input id="yl-reg-password" type="password" autocomplete="new-password" minlength="8" required />
-        </div>
-        <div class="input-group">
-          <label for="yl-reg-confirm">Повторите пароль</label>
-          <input id="yl-reg-confirm" type="password" autocomplete="new-password" minlength="8" required />
-        </div>
-        <p class="error-text" id="yl-reg-error"></p>
-        <div class="yl-account-actions">
-          <button class="btn btn-primary" type="button" id="yl-reg-submit">Создать аккаунт</button>
-          <button class="btn btn-ghost" type="button" id="yl-reg-back">Назад ко входу</button>
-        </div>
-        <p class="yl-reg-hint">На почту придёт письмо для подтверждения.</p>
-      </form>
-    </div>`;
-}
-
 async function startMicrosoftLogin(button = null) {
   if (state.microsoftFlow) return;
   if (button) {
@@ -587,8 +534,6 @@ function openAccountModal({ welcome = false } = {}) {
         </div>
         <p class="welcome-lead">Это Y LaYncher — быстрый и уютный лаунчер. Войдите через Microsoft или придумайте офлайн-ник.</p>
         ${microsoftLoginMarkup()}
-        <div class="divider"></div>
-        ${ylAccountLoginMarkup()}
         <div class="auth-or"><span>или офлайн-аккаунт</span></div>
         <div class="input-group">
           <label for="account-nick">Ваш ник</label>
@@ -618,8 +563,6 @@ function openAccountModal({ welcome = false } = {}) {
         ${accounts.length ? '<div class="divider"></div>' : ''}
         <div class="modal-subtitle">Лицензионный аккаунт</div>
         ${microsoftLoginMarkup()}
-        <div class="divider"></div>
-        ${ylAccountLoginMarkup()}
         <div class="divider"></div>
         <div class="modal-subtitle">Новый офлайн-аккаунт</div>
         <div class="input-group">
@@ -697,148 +640,6 @@ function openAccountModal({ welcome = false } = {}) {
         $('#account-microsoft', root)?.addEventListener('click', (event) =>
           startMicrosoftLogin(event.currentTarget),
         );
-
-        /* ---------- YLaYncher Accounts ---------- */
-        const ylStatus = $('#yl-account-status', root);
-        const ylForm = $('#yl-account-form', root);
-        const ylRegForm = $('#yl-account-register-form', root);
-        const ylError = $('#yl-account-error', root);
-        const ylRegError = $('#yl-reg-error', root);
-
-        async function refreshYlStatus() {
-          if (!ylStatus || !ylForm) return;
-          try {
-            const result = await api.ylAccount.status();
-            if (result.ok && result.signedIn && result.user) {
-              const u = result.user;
-              ylStatus.innerHTML = `
-                <div class="yl-account-signed-in">
-                  <strong>Войдено в YLaYncher</strong>
-                  <small>${escapeHtml(u.email || '')}</small>
-                </div>
-                <div class="yl-account-actions">
-                  <button class="btn btn-ghost btn-sm" type="button" id="yl-account-logout">Выйти</button>
-                </div>`;
-              ylForm.hidden = true;
-              ylRegForm.hidden = true;
-              $('#yl-account-logout', root)?.addEventListener('click', async () => {
-                try {
-                  await api.ylAccount.logout();
-                } catch {}
-                refreshYlStatus();
-                toast('Вы вышли из YLaYncher');
-              });
-              state.ylAccount = u;
-            } else {
-              ylStatus.innerHTML = '';
-              ylForm.hidden = false;
-              state.ylAccount = null;
-            }
-          } catch {
-            ylForm.hidden = false;
-          }
-        }
-
-        $('#yl-account-login', root)?.addEventListener('click', async () => {
-          const email = $('#yl-account-email', root).value.trim();
-          const password = $('#yl-account-password', root).value;
-          if (!email || !password) {
-            ylError.textContent = 'Заполните почту и пароль';
-            return;
-          }
-          const btn = $('#yl-account-login', root);
-          ylError.textContent = '';
-          btn.disabled = true;
-          btn.textContent = 'Входим…';
-          try {
-            const result = await api.ylAccount.login({ email, password });
-            if (result.ok) {
-              await refreshYlStatus();
-              toast('Вход выполнен', (result.user && result.user.nickname) || '');
-            } else {
-              ylError.textContent = result.error || 'Ошибка входа';
-            }
-          } catch (err) {
-            ylError.textContent = err.message || 'Ошибка входа';
-          } finally {
-            btn.disabled = false;
-            btn.textContent = 'Войти';
-          }
-        });
-
-        $('#yl-account-register', root)?.addEventListener('click', () => {
-          ylForm.hidden = true;
-          ylRegForm.hidden = false;
-          ylError.textContent = '';
-          ylRegError.textContent = '';
-        });
-
-        $('#yl-reg-back', root)?.addEventListener('click', () => {
-          ylRegForm.hidden = true;
-          ylForm.hidden = false;
-          ylRegError.textContent = '';
-        });
-
-        $('#yl-reg-submit', root)?.addEventListener('click', async () => {
-          const email = $('#yl-reg-email', root).value.trim();
-          const nickname = $('#yl-reg-nickname', root).value.trim();
-          const password = $('#yl-reg-password', root).value;
-          const confirm = $('#yl-reg-confirm', root).value;
-          if (!email || !password) {
-            ylRegError.textContent = 'Заполните почту и пароль';
-            return;
-          }
-          if (password !== confirm) {
-            ylRegError.textContent = 'Пароли не совпадают';
-            return;
-          }
-          const btn = $('#yl-reg-submit', root);
-          ylRegError.textContent = '';
-          btn.disabled = true;
-          btn.textContent = 'Создаём…';
-          try {
-            const result = await api.ylAccount.register({
-              email,
-              password,
-              nickname: nickname || undefined,
-            });
-            if (result.ok) {
-              ylRegForm.hidden = true;
-              ylForm.hidden = false;
-              const emailInput = $('#yl-account-email', root);
-              if (emailInput) emailInput.value = email;
-              toast('Аккаунт создан. Подтвердите почту.', '', 'success', 6000);
-            } else {
-              ylRegError.textContent = result.error || 'Ошибка регистрации';
-            }
-          } catch (err) {
-            ylRegError.textContent = err.message || 'Ошибка регистрации';
-          } finally {
-            btn.disabled = false;
-            btn.textContent = 'Создать аккаунт';
-          }
-        });
-
-        $('#yl-account-forgot', root)?.addEventListener('click', async (event) => {
-          event.preventDefault();
-          const email = $('#yl-account-email', root).value.trim();
-          if (!email) {
-            ylError.textContent = 'Введите почту';
-            return;
-          }
-          try {
-            const result = await api.ylAccount.forgot(email);
-            if (result.ok) {
-              toast('Если аккаунт существует, письмо отправлено', '', 'success', 6000);
-            } else {
-              ylError.textContent = result.error || 'Ошибка';
-            }
-          } catch (err) {
-            ylError.textContent = err.message || 'Ошибка';
-          }
-        });
-
-        refreshYlStatus();
 
         $$('.account-list-item', root).forEach((item) => {
           item.addEventListener('click', async (event) => {
@@ -944,39 +745,7 @@ function renderAccount() {
   }
 
   $('#chip-account').textContent = name || 'нет аккаунта';
-  renderYlAccount();
   updatePlayUI();
-}
-
-function renderYlAccount() {
-  const account = getAccount();
-  const ylName = state.ylAccount?.nickname || state.ylAccount?.email || '';
-  const ylSidebar = $('#sidebar-yl-account');
-  const ylSettings = $('#settings-yl-account');
-  const chip = $('#chip-account');
-
-  if (ylSidebar) {
-    if (ylName) {
-      ylSidebar.textContent = ylName;
-      ylSidebar.className = 'tag tag-lime';
-      ylSidebar.hidden = false;
-    } else {
-      ylSidebar.hidden = true;
-    }
-  }
-
-  if (ylSettings) {
-    if (ylName) {
-      ylSettings.textContent = ylName;
-      ylSettings.hidden = false;
-    } else {
-      ylSettings.hidden = true;
-    }
-  }
-
-  if (chip && ylName && !account) {
-    chip.textContent = ylName;
-  }
 }
 
 function renderHome() {
@@ -2577,6 +2346,34 @@ function setModsSource(source) {
   updateModsSourceStates();
 }
 
+function setModsKind(kind) {
+  state.modsKind = kind === 'modpacks' ? 'modpacks' : 'mods';
+  $$('#mods-kind button').forEach((button) => {
+    const active = button.dataset.modsKind === state.modsKind;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const input = $('#mods-query');
+  if (input) {
+    input.placeholder =
+      state.modsKind === 'modpacks'
+        ? 'Найти сборку: RLCraft, Better MC, Prominence…'
+        : 'Найти мод: JEI, Create, Sodium…';
+  }
+  state.modsList = [];
+  state.modsOffset = 0;
+  state.modsTotal = 0;
+  state.modsHasMore = false;
+  renderModsGrid();
+  renderModsStatus(
+    state.modsKind === 'modpacks'
+      ? 'Сборка установится в новый игровой профиль со всеми модами и загрузчиком.'
+      : '',
+  );
+  updateModsMoreButton();
+  updateModsTarget();
+}
+
 function updateModsKeyBanner() {
   const banner = $('#mods-key-banner');
   if (!banner) return;
@@ -2629,7 +2426,8 @@ function updateModsTarget() {
   if (!element) return;
   const version = state.modsVersion || 'любая';
   const loader = state.modsLoader || 'любой';
-  element.innerHTML = `<span>Цель: <strong>${escapeHtml(version)}</strong> · ${escapeHtml(loader)}</span>`;
+  const suffix = state.modsKind === 'modpacks' ? ' · сборка → новый профиль' : '';
+  element.innerHTML = `<span>Цель: <strong>${escapeHtml(version)}</strong> · ${escapeHtml(loader)}${suffix}</span>`;
 }
 
 function renderModsStatus(message = '', type = '') {
@@ -2642,8 +2440,9 @@ function renderModsStatus(message = '', type = '') {
 function renderModsGrid() {
   const grid = $('#mods-grid');
   if (!grid) return;
+  const isPacks = state.modsKind === 'modpacks';
   if (!state.modsList.length) {
-    grid.innerHTML = '<div class="version-empty">Моды не найдены. Попробуйте изменить фильтры.</div>';
+    grid.innerHTML = `<div class="version-empty">${isPacks ? 'Сборки не найдены. Попробуйте изменить фильтры.' : 'Моды не найдены. Попробуйте изменить фильтры.'}</div>`;
     return;
   }
   grid.innerHTML = state.modsList
@@ -2668,9 +2467,15 @@ function renderModsGrid() {
           </div>
           <div class="mod-actions">
             ${mod.url ? `<button class="btn btn-ghost btn-sm" data-mod-open="${escapeHtml(mod.url)}">Страница</button>` : ''}
-            <button class="btn btn-primary btn-sm" data-mod-install="1" data-mod-project="${escapeHtml(mod.id)}">
-              <svg><use href="#i-download"/></svg> Установить
-            </button>
+            ${
+              isPacks
+                ? `<button class="btn btn-primary btn-sm" data-pack-install="1" data-pack-project="${escapeHtml(mod.id)}" data-pack-title="${escapeHtml(mod.title)}">
+                     <svg><use href="#i-download"/></svg> Установить сборку
+                   </button>`
+                : `<button class="btn btn-primary btn-sm" data-mod-install="1" data-mod-project="${escapeHtml(mod.id)}">
+                     <svg><use href="#i-download"/></svg> Установить
+                   </button>`
+            }
           </div>
         </article>`;
     })
@@ -2707,7 +2512,7 @@ async function searchModsPage(reset = true) {
   if (grid && reset) grid.innerHTML = '<div class="version-empty">Поиск…</div>';
 
   try {
-    const data = await api.modsSearch({
+    const searchPayload = {
       source: state.modsSource,
       query,
       gameVersion: state.modsVersion,
@@ -2715,7 +2520,11 @@ async function searchModsPage(reset = true) {
       sort: state.modsSort,
       offset: state.modsOffset,
       limit: 20,
-    });
+    };
+    const data =
+      state.modsKind === 'modpacks'
+        ? await api.modpacksSearch(searchPayload)
+        : await api.modsSearch(searchPayload);
     if (!data?.ok) throw new Error(data?.error || 'Не удалось выполнить поиск');
     const mods = Array.isArray(data.mods) ? data.mods : [];
     state.modsList = reset ? mods : state.modsList.concat(mods);
@@ -2733,7 +2542,7 @@ async function searchModsPage(reset = true) {
     state.modsError = error?.message || 'Не удалось выполнить поиск';
     if (grid) grid.innerHTML = '';
     renderModsStatus(state.modsError, 'error');
-    toast('Поиск модов не удался', state.modsError, 'error');
+    toast(state.modsKind === 'modpacks' ? 'Поиск сборок не удался' : 'Поиск модов не удался', state.modsError, 'error');
   } finally {
     state.modsLoading = false;
     updateModsMoreButton();
@@ -2758,6 +2567,51 @@ async function installModFromCatalog(projectId) {
   } finally {
     state.modsLoading = false;
   }
+}
+
+async function installModpackFromCatalog(projectId, title) {
+  if (!projectId || state.modsLoading) return;
+  openConfirm({
+    title: 'Установить сборку?',
+    text: `Сборка <strong>${escapeHtml(title || '')}</strong> будет установлена в новый игровой профиль: скачаются все моды сборки, наложатся её конфиги, а нужная версия игры и загрузчик установятся автоматически. Текущий профиль не изменится.`,
+    confirmLabel: 'Установить сборку',
+    danger: false,
+    onConfirm: async () => {
+      state.modsLoading = true;
+      if (getSettings().showConsole) openConsole();
+      addLogLine(`[Сборка] Установка «${title || ''}»…`, 'launcher');
+      try {
+        const result = await api.modpacksInstall({
+          source: state.modsSource,
+          projectId,
+          name: title || '',
+          gameVersion: state.modsVersion,
+          loader: state.modsLoader,
+        });
+        if (!result?.ok) throw new Error(result?.error || 'Не удалось установить сборку');
+        if (result.config) state.config = result.config;
+        if (result.instance?.versionId) state.selectedVersionId = result.instance.versionId;
+        for (const warning of result.warnings || []) addLogLine(`[Сборка] ${warning}`, 'launcher');
+        await loadVersions(false, true);
+        await loadInstalledMods();
+        renderAll();
+        loadInstanceDetails();
+        toast(
+          'Сборка установлена',
+          `${result.instance?.name || title || ''} · файлов: ${result.files || 0}`,
+          'success',
+          8000,
+        );
+        navigate('instances');
+      } catch (error) {
+        addLogLine(`[Сборка] Ошибка: ${error.message}`, 'launcher');
+        toast('Не удалось установить сборку', error?.message || 'Неизвестная ошибка', 'error', 9000);
+        openConsole();
+      } finally {
+        state.modsLoading = false;
+      }
+    },
+  });
 }
 
 function renderInstalledMods() {
@@ -3577,6 +3431,9 @@ function bindEvents() {
   });
 
   // mods page
+  $$('#mods-kind button').forEach((button) =>
+    button.addEventListener('click', () => setModsKind(button.dataset.modsKind)),
+  );
   $$('.mods-source').forEach((button) => {
     button.addEventListener('click', () => {
       setModsSource(button.dataset.modsSource);
@@ -3638,6 +3495,12 @@ function bindEvents() {
     if (installButton) {
       event.preventDefault();
       await installModFromCatalog(installButton.dataset.modProject);
+      return;
+    }
+    const packButton = event.target.closest('[data-pack-install]');
+    if (packButton) {
+      event.preventDefault();
+      await installModpackFromCatalog(packButton.dataset.packProject, packButton.dataset.packTitle || '');
       return;
     }
     const toggleButton = event.target.closest('[data-mod-toggle]');
@@ -3820,6 +3683,18 @@ function bindEvents() {
     renderVersionsPage();
   });
 
+  api.onModpackProgress?.((payload) => {
+    const key = `${payload.stage}:${payload.percent}:${payload.message}`;
+    if (state.__modpackLogKey !== key) {
+      state.__modpackLogKey = key;
+      addLogLine(`[Сборка] ${payload.message}`, 'launcher');
+    }
+  });
+
+  api.onModpackError?.((payload) => {
+    addLogLine(`[Сборка] Ошибка: ${payload.error}`, 'launcher');
+  });
+
   api.onLaunchStatus((payload) => {
     state.launchStatus = payload;
     const key = `${payload.stage}:${payload.message}`;
@@ -3982,7 +3857,6 @@ async function boot() {
     $('#sys-ram').textContent = `${Math.round((info.totalMemMb || 0) / 1024)} ГБ ОЗУ`;
     $('#sys-java').textContent = state.javaList[0] ? `Java ${state.javaList[0].major}` : 'поиск…';
     renderAll();
-    renderYlAccount();
     renderConsole();
     renderNews();
 

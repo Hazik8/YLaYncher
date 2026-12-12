@@ -78,7 +78,6 @@
           <span class="account-meta">
             <strong id="sidebar-name">Добавить аккаунт</strong>
             <small id="sidebar-type">Офлайн-режим</small>
-            <span class="tag tag-lime" id="sidebar-yl-account" hidden>YLaYncher</span>
           </span>
           <svg class="account-chevron"><use href="#i-chevron"/></svg>
         </button>
@@ -404,6 +403,10 @@
 
           <div class="mods-layout">
             <div class="mods-main">
+              <div class="segmented mods-kind" id="mods-kind" role="tablist" aria-label="Тип контента">
+                <button class="active" data-mods-kind="mods" role="tab" aria-selected="true">Моды</button>
+                <button data-mods-kind="modpacks" role="tab" aria-selected="false">Сборки модов</button>
+              </div>
               <div class="mods-sources" id="mods-sources" role="tablist" aria-label="Источник модов">
                 <button class="mods-source active" data-mods-source="modrinth" role="tab" aria-selected="true">
                   <span class="mods-source-mark modrinth">MR</span>
@@ -502,6 +505,7 @@
                   <li>Выберите версию и загрузчик — каталог покажет только совместимые моды.</li>
                   <li>Нажмите «Установить» — JAR сразу попадёт в папку <code>mods</code>.</li>
                   <li>Для Forge и NeoForge сначала установите сам загрузчик на странице «Версии».</li>
+                  <li>Вкладка «Сборки модов» ставит готовый модпак в новый игровой профиль — миры и моды текущего профиля не затрагиваются.</li>
                 </ul>
               </section>
             </aside>
@@ -640,7 +644,6 @@
                   <small id="settings-account-uuid">Офлайн-аккаунт · добавьте ник для игры</small>
                 </div>
                 <span class="tag tag-lime" id="settings-account-badge">Offline</span>
-                <span class="tag tag-lime" id="settings-yl-account" hidden>YLaYncher</span>
               </div>
               <p class="hint" id="settings-account-hint">Офлайн-аккаунт подходит для одиночной игры и серверов без проверки лицензии. Ник можно сменить в любой момент.</p>
             </section>

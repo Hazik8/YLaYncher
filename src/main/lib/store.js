@@ -71,8 +71,6 @@ function createDefaults() {
     // остальные — в изолированных папках userData/instances/<id>.
     instances: [],
     selectedInstanceId: null,
-    // Сессия YLaYncher Accounts запечатывается через safeStorage (enc:...).
-    ylAccount: null,
     stats: {
       totalSeconds: 0,
       lastPlayed: null,
@@ -126,6 +124,11 @@ class Store {
     if (!this.data.instances.some((item) => item.id === this.data.selectedInstanceId)) {
       this.data.selectedInstanceId = this.data.instances[0].id;
     }
+    // Аккаунты YLaYncher удалены: вычищаем устаревшую сессию из старых конфигов.
+    if (Object.prototype.hasOwnProperty.call(this.data, 'ylAccount')) {
+      delete this.data.ylAccount;
+      this.save();
+    }
   }
 
   save() {
@@ -153,10 +156,10 @@ class Store {
   }
 
   publicConfig() {
-    // Never expose the CurseForge API key or the YL account session to the renderer/DOM.
+    // Never expose the CurseForge API key to the renderer/DOM.
     const settings = { ...this.data.settings };
     delete settings.curseforgeApiKey;
-    const { ylAccount, ...visible } = this.data;
+    const { ...visible } = this.data;
     return {
       ...visible,
       settings,
@@ -165,9 +168,6 @@ class Store {
         ...instance,
         gameDir: this.effectiveGameDir(instance),
       })),
-      ylAccount: Boolean(ylAccount && ylAccount.session)
-        ? { signedIn: true }
-        : { signedIn: false },
     };
   }
 
@@ -489,30 +489,6 @@ class Store {
     }
     this.save();
     return this.data.accounts;
-  }
-
-  setYlSession(token) {
-    const value = String(token || '').trim();
-    if (!value) return;
-    this.data.ylAccount = {
-      ...(this.data.ylAccount || {}),
-      session: sealAuth({ token: value }),
-      updatedAt: new Date().toISOString(),
-    };
-    this.save();
-  }
-
-  getYlSession() {
-    try {
-      return String(unsealAuth(this.data.ylAccount?.session)?.token || '');
-    } catch {
-      return '';
-    }
-  }
-
-  clearYlSession() {
-    this.data.ylAccount = null;
-    this.save();
   }
 
   addPlaytime(versionId, seconds) {

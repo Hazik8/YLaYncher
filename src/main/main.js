@@ -32,7 +32,6 @@ const {
 } = require('./lib/mojang');
 const game = require('./lib/launcher');
 const microsoft = require('./lib/microsoft');
-const ylAccounts = require('./lib/yl-accounts');
 const {
   modsDirOf,
   searchModrinth,
@@ -43,6 +42,12 @@ const {
   deleteInstalledMod,
   setModEnabled,
 } = require('./lib/mods');
+const {
+  searchModrinthModpacks,
+  installModrinthModpack,
+  searchCurseForgeModpacks,
+  installCurseForgeModpack,
+} = require('./lib/modpacks');
 
 let mainWindow = null;
 let store = null;
@@ -648,6 +653,117 @@ function registerIpc() {
 
   ipcMain.handle('mods:open-folder', () => openPath(modsDirOf(store.effectiveGameDir())));
 
+  /* ------------------------- сборки модов (modpacks) ------------------------- */
+
+  ipcMain.handle('modpacks:search', async (_event, payload = {}) => {
+    const source = payload.source === 'curseforge' ? 'curseforge' : 'modrinth';
+    const options = {
+      query: String(payload.query || ''),
+      gameVersion: String(payload.gameVersion || ''),
+      loader: payload.loader ? String(payload.loader) : '',
+      offset: Number(payload.offset) || 0,
+      limit: Number(payload.limit) || 20,
+      sort: String(payload.sort || 'relevance'),
+    };
+    try {
+      const data =
+        source === 'curseforge'
+          ? await searchCurseForgeModpacks({ ...options, apiKey: store.getSettings().curseforgeApiKey })
+          : await searchModrinthModpacks(options);
+      return { ok: true, ...data };
+    } catch (error) {
+      return {
+        ok: false,
+        code: error?.code || 'MODPACKS_SEARCH_FAILED',
+        error: error?.message || 'Не удалось выполнить поиск сборок',
+      };
+    }
+  });
+
+  ipcMain.handle('modpacks:install', async (_event, payload = {}) => {
+    const source = payload.source === 'curseforge' ? 'curseforge' : 'modrinth';
+    const title = String(payload.name || 'Сборка').trim() || 'Сборка';
+    let name = title.slice(0, 40);
+    let counter = 2;
+    while (store.get().instances.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      name = `${title} (${counter})`.slice(0, 40);
+      counter += 1;
+    }
+    const instance = store.createInstance({ name, versionId: 'latest-release' });
+    const instanceDir = store.effectiveGameDir(instance);
+    const sharedDir = store.gameDir();
+    const paths = getPaths(sharedDir);
+    const progress = (stage, message, percent) =>
+      send('modpack:progress', { stage, message, percent, pack: name });
+
+    const ensureVersion = async ({ gameVersion, loader, loaderVersion }) => {
+      if (!gameVersion) throw new Error('В сборке не указана версия Minecraft');
+      const record = await installVersion({
+        versionId: gameVersion,
+        loader: loader || 'vanilla',
+        loaderVersion,
+        gameDir: sharedDir,
+        onProgress: (entry) => progress('loader', entry.message, entry.percent),
+        isCancelled: () => false,
+      });
+      return record.id;
+    };
+
+    try {
+      progress('download', `Установка сборки «${name}»…`, 0);
+      const result =
+        source === 'curseforge'
+          ? await installCurseForgeModpack({
+              projectId: String(payload.projectId || ''),
+              gameVersion: String(payload.gameVersion || ''),
+              loader: payload.loader ? String(payload.loader) : '',
+              apiKey: store.getSettings().curseforgeApiKey,
+              instanceDir,
+              cacheDir: paths.cache,
+              ensureVersion,
+              onProgress: (entry) => progress(entry.stage, entry.message, entry.percent),
+            })
+          : await installModrinthModpack({
+              projectId: String(payload.projectId || ''),
+              gameVersion: String(payload.gameVersion || ''),
+              loader: payload.loader ? String(payload.loader) : '',
+              instanceDir,
+              cacheDir: paths.cache,
+              ensureVersion,
+              onProgress: (entry) => progress(entry.stage, entry.message, entry.percent),
+            });
+      if (result.recordId) {
+        try {
+          store.updateInstance(instance.id, { versionId: result.recordId });
+          store.patchSettings({ selectedVersion: result.recordId });
+        } catch {
+          /* ignore */
+        }
+      }
+      store.selectInstance(instance.id);
+      progress('done', `Сборка «${name}» установлена`, 100);
+      return {
+        ok: true,
+        instance: { ...store.getInstance(instance.id), gameDir: instanceDir },
+        config: store.publicConfig(),
+        ...result,
+      };
+    } catch (error) {
+      try {
+        store.removeInstance(instance.id);
+      } catch {
+        /* ignore */
+      }
+      await fs.promises.rm(instanceDir, { recursive: true, force: true }).catch(() => {});
+      send('modpack:error', { error: error?.message || 'Не удалось установить сборку', pack: name });
+      return {
+        ok: false,
+        code: error?.code || 'MODPACK_INSTALL_FAILED',
+        error: error?.message || 'Не удалось установить сборку',
+      };
+    }
+  });
+
   ipcMain.handle('skins:current', async () => {
     const account = store.getSelectedAccount();
     if (!account || account.type !== 'microsoft') {
@@ -902,61 +1018,6 @@ function registerIpc() {
   ipcMain.handle('system:open-path', async (_event, { target }) => openPath(target));
 
   ipcMain.handle('shell:open-external', async (_event, { url }) => openExternal(url));
-
-  /* ---------------- YLaYncher Accounts (серверная авторизация) ---------------- */
-  const ylToken = () => store.getYlSession();
-
-  ipcMain.handle('yl-account:status', async () => {
-    const token = ylToken();
-    if (!token) return { ok: true, signedIn: false };
-    const result = await ylAccounts.me(token);
-    if (result.ok) return { ok: true, signedIn: true, user: result.user };
-    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
-    return { ok: true, signedIn: false, code: result.code };
-  });
-
-  ipcMain.handle('yl-account:register', async (_event, payload) => ylAccounts.register(payload));
-
-  ipcMain.handle('yl-account:verify', async (_event, token) => {
-    const result = await ylAccounts.verify(token);
-    if (result.ok && result.sessionToken) store.setYlSession(result.sessionToken);
-    return result;
-  });
-
-  ipcMain.handle('yl-account:login', async (_event, payload) => {
-    const result = await ylAccounts.login(payload);
-    if (result.ok && result.sessionToken) store.setYlSession(result.sessionToken);
-    return result;
-  });
-
-  ipcMain.handle('yl-account:me', async () => {
-    const token = ylToken();
-    if (!token) return { ok: false, code: 'UNAUTHORIZED', error: 'Войдите в аккаунт' };
-    const result = await ylAccounts.me(token);
-    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
-    return result;
-  });
-
-  ipcMain.handle('yl-account:update', async (_event, patch) => {
-    const token = ylToken();
-    if (!token) return { ok: false, code: 'UNAUTHORIZED', error: 'Войдите в аккаунт' };
-    const result = await ylAccounts.updateProfile(patch, token);
-    if (result.code === 'UNAUTHORIZED') store.clearYlSession();
-    return result;
-  });
-
-  ipcMain.handle('yl-account:logout', async () => {
-    const token = ylToken();
-    const result = token ? await ylAccounts.logout(token) : { ok: true };
-    store.clearYlSession();
-    return result;
-  });
-
-  ipcMain.handle('yl-account:forgot', async (_event, email) => ylAccounts.forgot(email));
-
-  ipcMain.handle('yl-account:reset', async (_event, payload = {}) =>
-    ylAccounts.reset(payload.token, payload.password));
-
   ipcMain.on('window:minimize', () => mainWindow?.minimize());
   ipcMain.on('window:maximize', () => {
     if (!mainWindow) return;

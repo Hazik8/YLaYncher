@@ -1,6 +1,6 @@
 {
   "name": "y-layncher",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Y LaYncher — быстрый и красивый лаунчер Minecraft",
   "main": "src/main/main.js",
   "author": "Y LaYncher",
@@ -11,12 +11,7 @@
     "icon": "python tools/make-icon.py",
     "dist": "electron-builder --win nsis",
     "site:build": "node scripts/build-site.mjs",
-    "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs",
-    "accounts:start": "npm --prefix server run start",
-    "accounts:dev": "npm --prefix server run dev",
-    "accounts:test": "npm --prefix server test",
-    "accounts:config": "node scripts/write-accounts-config.mjs",
-    "predist": "node scripts/write-accounts-config.mjs"
+    "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs"
   },
   "devDependencies": {
     "electron": "^33.2.0",

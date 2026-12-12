@@ -412,4 +412,5 @@ module.exports = {
   deleteInstalledMod,
   setModEnabled,
   readJarMeta,
+  normalizeLoader,
 };
