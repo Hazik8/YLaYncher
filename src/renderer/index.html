@@ -39,6 +39,7 @@
     <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4Z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></symbol>
     <symbol id="i-mod" viewBox="0 0 24 24"><path d="m12 2 8 4v5c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V6Z"/><path d="M9 12h6M12 9v6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
   </svg>
 
   <div class="ambient" aria-hidden="true">
@@ -53,7 +54,7 @@
       <div class="titlebar-brand">
         <span class="logo-mark">Y</span>
         <span class="logo-word">Y <em>LaYncher</em></span>
-        <span class="logo-ver">v1.0</span>
+        <span class="logo-ver" id="logo-ver">v1.0</span>
       </div>
       <div class="titlebar-drag"></div>
       <button class="titlebar-btn" id="console-toggle" title="Консоль">
@@ -89,6 +90,10 @@
           <button class="nav-item" data-page="versions">
             <svg><use href="#i-cube"/></svg><span>Версии</span>
             <span class="nav-badge" id="nav-installed">0</span>
+          </button>
+          <button class="nav-item" data-page="instances">
+            <svg><use href="#i-layers"/></svg><span>Профили</span>
+            <span class="nav-badge" id="nav-instances">1</span>
           </button>
           <button class="nav-item" data-page="mods">
             <svg><use href="#i-mod"/></svg><span>Моды</span>
@@ -126,6 +131,22 @@
       </aside>
 
       <main class="content" id="content">
+        <div class="update-banner" id="update-banner" hidden>
+          <span class="update-banner-icon"><svg><use href="#i-refresh"/></svg></span>
+          <div class="update-banner-copy">
+            <strong id="update-banner-title">Доступно обновление</strong>
+            <small id="update-banner-text">Новая версия лаунчера готова.</small>
+          </div>
+          <div class="update-banner-track" id="update-banner-track" hidden>
+            <div class="update-banner-fill" id="update-banner-fill"></div>
+          </div>
+          <div class="update-banner-actions">
+            <button class="btn btn-primary btn-sm" id="update-banner-download">Скачать</button>
+            <button class="btn btn-primary btn-sm" id="update-banner-install" hidden>Перезапустить и установить</button>
+            <button class="btn btn-ghost btn-sm" id="update-banner-later">Позже</button>
+          </div>
+        </div>
+
         <!-- ================= HOME ================= -->
         <section class="page active" data-page="home">
           <div class="page-head home-head">
@@ -197,6 +218,7 @@
                 </div>
 
                 <div class="hero-chips">
+                  <button class="chip chip-btn" id="chip-instance-btn" title="Сменить игровой профиль"><svg><use href="#i-layers"/></svg><span id="chip-instance">Основной профиль</span></button>
                   <span class="chip"><svg><use href="#i-user"/></svg><span id="chip-account">нет аккаунта</span></span>
                   <span class="chip"><svg><use href="#i-java"/></svg><span id="chip-java">Java: авто</span></span>
                   <span class="chip"><svg><use href="#i-chip"/></svg><span id="chip-ram">4 ГБ</span></span>
@@ -240,6 +262,11 @@
               <button class="quick-card" data-action="open-mods-page">
                 <span class="quick-icon"><svg><use href="#i-mod"/></svg></span>
                 <span class="quick-text"><strong>Моды</strong><small>Modrinth и CurseForge</small></span>
+                <svg class="quick-arrow"><use href="#i-arrow"/></svg>
+              </button>
+              <button class="quick-card" data-action="open-instances">
+                <span class="quick-icon"><svg><use href="#i-layers"/></svg></span>
+                <span class="quick-text"><strong>Игровой профиль</strong><small id="quick-instance-name">Основной профиль</small></span>
                 <svg class="quick-arrow"><use href="#i-arrow"/></svg>
               </button>
             </aside>
@@ -319,6 +346,40 @@
             <div class="version-list" id="versions-list"></div>
             <div class="list-footer">
               <button class="btn btn-ghost" id="load-more" hidden>Показать ещё</button>
+            </div>
+          </section>
+        </section>
+
+        <!-- ================= INSTANCES ================= -->
+        <section class="page" data-page="instances">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow"><span class="live-dot violet"></span> Instances</p>
+              <h1 class="page-title">Игровые профили</h1>
+              <p class="page-sub">Отдельные миры, моды и настройки для каждой сборки. Версии и библиотеки — общие, скачивать заново не нужно.</p>
+            </div>
+            <button class="btn btn-primary" id="instance-create-btn">
+              <svg><use href="#i-plus"/></svg> Новый профиль
+            </button>
+          </div>
+
+          <div class="instances-current" id="instances-current"></div>
+          <div class="instances-grid" id="instances-grid"></div>
+
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h3>Как это работает</h3>
+                <p>Каждый профиль — своя папка с <code>saves</code>, <code>mods</code> и <code>options.txt</code></p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <ul class="mods-tips">
+                <li>Основной профиль использует общую папку <code>.minecraft</code> и удалить его нельзя.</li>
+                <li>Новые профили лежат в <code>instances</code> внутри папки данных лаунчера — миры и моды между ними не перемешиваются.</li>
+                <li>Версию, память, Java и JVM-аргументы можно задать отдельно для каждого профиля; пустые поля наследуются от глобальных настроек.</li>
+                <li>Дублирование копирует миры и моды профиля, удаление — безвозвратно удаляет его папку.</li>
+              </ul>
             </div>
           </section>
         </section>
@@ -671,6 +732,25 @@
                 <button class="btn btn-ghost btn-sm" data-action="open-saves"><svg><use href="#i-save"/></svg> saves</button>
               </div>
               <p class="hint">Здесь хранятся миры, моды и ресурспаки. Можно указать существующую папку.</p>
+            </section>
+
+            <section class="settings-card">
+              <div class="card-head">
+                <h3><svg><use href="#i-refresh"/></svg> Обновления</h3>
+                <span class="tag" id="update-version-badge">v1.0</span>
+              </div>
+              <p class="hint" id="update-status-text">Проверка выполняется автоматически после запуска.</p>
+              <label class="switch-row">
+                <span><strong>Проверять обновления</strong><small>При запуске лаунчера</small></span>
+                <input type="checkbox" id="update-auto-toggle" checked />
+                <span class="switch"></span>
+              </label>
+              <div class="row-gap">
+                <button class="btn btn-ghost btn-sm" id="update-check-btn"><svg><use href="#i-refresh"/></svg> Проверить сейчас</button>
+                <button class="btn btn-primary btn-sm" id="update-download-btn" hidden>Скачать обновление</button>
+                <button class="btn btn-primary btn-sm" id="update-install-btn" hidden>Перезапустить и установить</button>
+              </div>
+              <p class="hint">Обновления приходят из GitHub Releases. В сборке из исходников автообновление отключено — используйте <code>git pull</code>.</p>
             </section>
 
             <section class="settings-card span-2 about-card">

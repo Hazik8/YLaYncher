@@ -57,6 +57,10 @@ const state = {
   skinRotY: 32,
   skinRotating: false,
   skinRotStart: null,
+  instanceDetails: {},
+  updateStatus: null,
+  updateManualCheck: false,
+  updateBannerDismissed: false,
 };
 
 const accountCache = new Map();
@@ -150,6 +154,26 @@ function recordSub(record) {
 function getAccount() {
   if (!state.config) return null;
   return state.config.accounts.find((account) => account.id === state.config.selectedAccountId) || null;
+}
+
+function getInstances() {
+  return state.config?.instances || [];
+}
+
+function getInstance(id) {
+  const instances = getInstances();
+  if (id) return instances.find((item) => item.id === id) || null;
+  return instances.find((item) => item.id === state.config?.selectedInstanceId) || instances[0] || null;
+}
+
+function instanceVersionLabel(instance) {
+  if (!instance) return '';
+  const versionId = instance.versionId || 'latest-release';
+  if (versionId === 'latest-release') {
+    return state.latest?.release ? `Последний релиз · ${state.latest.release}` : 'Последний релиз';
+  }
+  const record = getRecord(versionId);
+  return record ? recordSub(record) : versionId;
 }
 
 function getSettings() {
@@ -926,7 +950,7 @@ function renderYlAccount() {
 
   if (ylSidebar) {
     if (ylName) {
-      ylSidebar.textContent = `YL: ${escapeHtml(ylName)}`;
+      ylSidebar.textContent = ylName;
       ylSidebar.className = 'tag tag-lime';
       ylSidebar.hidden = false;
     } else {
@@ -936,7 +960,7 @@ function renderYlAccount() {
 
   if (ylSettings) {
     if (ylName) {
-      ylSettings.textContent = `YLaYncher: ${escapeHtml(ylName)}`;
+      ylSettings.textContent = ylName;
       ylSettings.hidden = false;
     } else {
       ylSettings.hidden = true;
@@ -944,7 +968,7 @@ function renderYlAccount() {
   }
 
   if (chip && ylName && !account) {
-    chip.textContent = `YL: ${escapeHtml(ylName)}`;
+    chip.textContent = ylName;
   }
 }
 
@@ -998,6 +1022,15 @@ function renderHome() {
   else $('#chip-java').textContent = 'Java: авто';
 
   if (!account) $('#chip-account').textContent = 'нет аккаунта';
+
+  const instance = getInstance();
+  if (instance) {
+    $('#chip-instance').textContent = instance.name;
+    const quick = $('#quick-instance-name');
+    if (quick) quick.textContent = instance.name;
+  }
+  const navInstances = $('#nav-instances');
+  if (navInstances) navInstances.textContent = getInstances().length || 1;
 
   const latestChip = $('.chip-1');
   if (latestChip && state.latest?.release) latestChip.textContent = state.latest.release;
@@ -1278,6 +1311,390 @@ function renderNews() {
     .join('');
 }
 
+/* ------------------------------------------------------------------ instances */
+function renderInstances() {
+  const grid = $('#instances-grid');
+  if (!grid) return;
+  const instances = getInstances();
+  const current = getInstance();
+  const navInstances = $('#nav-instances');
+  if (navInstances) navInstances.textContent = instances.length || 1;
+
+  const currentBox = $('#instances-current');
+  if (currentBox) {
+    currentBox.innerHTML = current
+      ? `Текущий профиль: <strong>${escapeHtml(current.name)}</strong> · ${escapeHtml(instanceVersionLabel(current))}` +
+        (current.gameDir ? `<br />Папка профиля: ${escapeHtml(current.gameDir)}` : '')
+      : 'Профили ещё не созданы.';
+  }
+
+  if (!instances.length) {
+    grid.innerHTML = '<div class="installed-empty">Нет игровых профилей. Создайте первый кнопкой выше.</div>';
+    return;
+  }
+
+  grid.innerHTML = instances
+    .map((instance) => {
+      const active = current && instance.id === current.id;
+      const details = state.instanceDetails[instance.id] || {};
+      const letter = (instance.name || '?').trim().slice(0, 1).toUpperCase();
+      const meta = [
+        instance.isDefault ? 'Основной' : null,
+        typeof details.saves === 'number' ? `${details.saves} мир.` : null,
+        typeof details.mods === 'number' ? `${details.mods} мод.` : null,
+        instance.playSeconds ? formatPlaytime(instance.playSeconds) : null,
+        instance.lastPlayedAt ? `последний запуск ${formatDate(instance.lastPlayedAt)}` : null,
+      ]
+        .filter(Boolean)
+        .map((item) => `<span class="tag">${escapeHtml(item)}</span>`)
+        .join('');
+      return `
+      <article class="instance-card ${active ? 'active' : ''}">
+        <div class="instance-head">
+          <span class="instance-avatar">${escapeHtml(letter)}</span>
+          <div class="instance-info">
+            <strong>${escapeHtml(instance.name)} ${active ? '<span class="tag tag-lime">активен</span>' : ''}</strong>
+            <small>${escapeHtml(instanceVersionLabel(instance))}</small>
+          </div>
+        </div>
+        ${meta ? `<div class="instance-meta">${meta}</div>` : ''}
+        <div class="instance-path" title="${escapeHtml(instance.gameDir || '')}">${escapeHtml(instance.gameDir || '')}</div>
+        <div class="instance-actions">
+          <button class="btn btn-primary btn-sm" data-action="instance-play" data-instance="${escapeHtml(instance.id)}">
+            <svg><use href="#i-play"/></svg> Играть
+          </button>
+          ${active ? '' : `<button class="btn btn-ghost btn-sm" data-action="instance-select" data-instance="${escapeHtml(instance.id)}">Выбрать</button>`}
+          <button class="btn btn-ghost btn-sm" data-action="instance-edit" data-instance="${escapeHtml(instance.id)}">Изменить</button>
+          <button class="btn btn-ghost btn-sm" data-action="instance-duplicate" data-instance="${escapeHtml(instance.id)}">Дублировать</button>
+          <button class="icon-mini" data-action="instance-folder" data-instance="${escapeHtml(instance.id)}" title="Открыть папку профиля">
+            <svg><use href="#i-folder"/></svg>
+          </button>
+          ${instance.isDefault ? '' : `<button class="icon-mini danger" data-action="instance-delete" data-instance="${escapeHtml(instance.id)}" title="Удалить профиль">
+            <svg><use href="#i-trash"/></svg>
+          </button>`}
+        </div>
+      </article>`;
+    })
+    .join('');
+}
+
+async function loadInstanceDetails() {
+  try {
+    const result = await api.instancesDetails();
+    state.instanceDetails = Object.fromEntries(
+      (result?.details || []).map((item) => [item.id, item]),
+    );
+    renderInstances();
+  } catch {
+    /* детали необязательны */
+  }
+}
+
+async function selectInstance(id, { silent = false } = {}) {
+  const current = getInstance();
+  if (current && current.id === id) return true;
+  if (state.running) {
+    toast('Игра запущена', 'Остановите игру перед сменой профиля.', 'error');
+    return false;
+  }
+  try {
+    const result = await api.instancesSelect({ id });
+    if (result.config) state.config = result.config;
+    const instance = getInstance(id);
+    if (instance?.versionId) state.selectedVersionId = instance.versionId;
+    state.instanceDetails = {};
+    await loadVersions(false, true);
+    await loadInstalledMods();
+    renderAll();
+    loadInstanceDetails();
+    if (!silent) toast('Профиль выбран', instance?.name || '');
+    return true;
+  } catch (error) {
+    toast('Не удалось сменить профиль', error.message, 'error');
+    return false;
+  }
+}
+
+function instanceVersionOptions(selectedId) {
+  const options = [
+    `<option value="latest-release" ${selectedId === 'latest-release' ? 'selected' : ''}>Последний релиз${state.latest?.release ? ` · ${escapeHtml(state.latest.release)}` : ''} (авто)</option>`,
+  ];
+  for (const record of state.installed || []) {
+    options.push(
+      `<option value="${escapeHtml(record.id)}" ${record.id === selectedId ? 'selected' : ''}>${escapeHtml(record.displayName || record.id)} · ${escapeHtml(recordSub(record))}</option>`,
+    );
+  }
+  if (selectedId && selectedId !== 'latest-release' && !getRecord(selectedId)) {
+    options.push(`<option value="${escapeHtml(selectedId)}" selected>${escapeHtml(selectedId)} (не установлена)</option>`);
+  }
+  return options.join('');
+}
+
+function openInstanceModal(instance = null) {
+  const editing = Boolean(instance);
+  const source = instance || getInstance();
+  const memoryOptions = ['', 2048, 4096, 8192, 16384, 32768]
+    .map((value) => {
+      const selected = editing
+        ? String(instance.memoryMax || '') === String(value)
+        : value === '';
+      const label = value === '' ? 'Как в настройках' : `${value / 1024} ГБ`;
+      return `<option value="${value}" ${selected ? 'selected' : ''}>${label}</option>`;
+    })
+    .join('');
+  const fullscreenOptions = [
+    ['', 'Как в настройках'],
+    ['0', 'Оконный'],
+    ['1', 'Полный экран'],
+  ]
+    .map(([value, label]) => {
+      const current = editing && instance.fullscreen !== null && instance.fullscreen !== undefined
+        ? (instance.fullscreen ? '1' : '0')
+        : '';
+      return `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
+    })
+    .join('');
+
+  const overlay = openModal(
+    `
+    <div class="modal-head">
+      <div>
+        <h2>${editing ? 'Изменить профиль' : 'Новый игровой профиль'}</h2>
+        <p>${editing ? 'Настройки этого профиля применяются при его запусках.' : 'Отдельные миры, моды и настройки. Версии и библиотеки общие.'}</p>
+      </div>
+      <button class="modal-close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label for="instance-name">Название</label>
+        <input id="instance-name" type="text" maxlength="40" placeholder="Выживание с модами" value="${editing ? escapeHtml(instance.name) : ''}" autocomplete="off" />
+      </div>
+      <div class="input-group">
+        <label for="instance-version">Версия игры</label>
+        <select id="instance-version">${instanceVersionOptions(editing ? instance.versionId : source?.versionId || 'latest-release')}</select>
+        <p class="hint">Сборку можно установить позже на странице «Версии» — профиль запустит её автоматически.</p>
+      </div>
+      <div class="instance-form-grid">
+        <div class="input-group">
+          <label for="instance-memory">Память</label>
+          <select id="instance-memory">${memoryOptions}</select>
+        </div>
+        <div class="input-group">
+          <label for="instance-fullscreen">Полный экран</label>
+          <select id="instance-fullscreen">${fullscreenOptions}</select>
+        </div>
+        <div class="input-group">
+          <label for="instance-width">Ширина окна</label>
+          <input id="instance-width" type="number" min="640" max="7680" placeholder="Как в настройках" value="${editing && instance.width ? instance.width : ''}" />
+        </div>
+        <div class="input-group">
+          <label for="instance-height">Высота окна</label>
+          <input id="instance-height" type="number" min="480" max="4320" placeholder="Как в настройках" value="${editing && instance.height ? instance.height : ''}" />
+        </div>
+      </div>
+      <div class="input-group">
+        <label for="instance-jvm">JVM-аргументы</label>
+        <input id="instance-jvm" type="text" placeholder="Как в настройках" value="${editing && instance.jvmArgs ? escapeHtml(instance.jvmArgs) : ''}" autocomplete="off" spellcheck="false" />
+      </div>
+      ${editing ? '' : `
+      <label class="switch-row">
+        <span><strong>Скопировать миры и моды</strong><small>Из текущего профиля «${escapeHtml(source?.name || '')}» (может занять время на больших мирах)</small></span>
+        <input type="checkbox" id="instance-copy" />
+        <span class="switch"></span>
+      </label>`}
+      <p class="error-text" id="instance-error"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="instance-cancel">Отмена</button>
+        <button class="btn btn-primary" id="instance-submit">${editing ? 'Сохранить' : 'Создать профиль'}</button>
+      </div>
+    </div>`,
+    {
+      onMount(root) {
+        const errorEl = $('#instance-error', root);
+        $('#instance-cancel', root).addEventListener('click', closeModal);
+        setTimeout(() => $('#instance-name', root)?.focus(), 60);
+        $('#instance-submit', root).addEventListener('click', async () => {
+          const name = $('#instance-name', root).value.trim();
+          if (!name) {
+            errorEl.textContent = 'Укажите название профиля';
+            return;
+          }
+          const patch = {
+            name,
+            versionId: $('#instance-version', root).value,
+            memoryMax: $('#instance-memory', root).value ? Number($('#instance-memory', root).value) : null,
+            fullscreen: $('#instance-fullscreen', root).value === ''
+              ? null
+              : $('#instance-fullscreen', root).value === '1',
+            width: $('#instance-width', root).value ? Number($('#instance-width', root).value) : null,
+            height: $('#instance-height', root).value ? Number($('#instance-height', root).value) : null,
+            jvmArgs: $('#instance-jvm', root).value.trim() || null,
+          };
+          const submitBtn = $('#instance-submit', root);
+          submitBtn.disabled = true;
+          submitBtn.textContent = editing ? 'Сохраняем…' : 'Создаём…';
+          try {
+            if (editing) {
+              if (instance.isDefault) {
+                // Дремлющий основной профиль не хранит переопределений в папке,
+                // но имя и версию менять можно так же, как у остальных.
+                await api.instancesUpdate({ id: instance.id, patch });
+              } else {
+                await api.instancesUpdate({ id: instance.id, patch });
+              }
+            } else {
+              const copy = $('#instance-copy', root)?.checked;
+              const createdResult = await api.instancesCreate({
+                name: patch.name,
+                versionId: patch.versionId,
+                copyFromId: copy ? source?.id : undefined,
+              });
+              if (createdResult?.config) state.config = createdResult.config;
+              // Переопределения применяем отдельным запросом к созданному профилю.
+              const createdId = createdResult?.instance?.id;
+              if (createdId && (patch.memoryMax !== null || patch.jvmArgs !== null || patch.width !== null || patch.height !== null || patch.fullscreen !== null)) {
+                const updated = await api.instancesUpdate({ id: createdId, patch });
+                if (updated?.config) state.config = updated.config;
+              }
+            }
+            const result = await api.instancesSelect({ id: editing ? instance.id : getInstance()?.id }).catch(() => null);
+            if (result?.config) state.config = result.config;
+            const current = getInstance();
+            if (current?.versionId) state.selectedVersionId = current.versionId;
+            closeModal();
+            await loadVersions(false, true);
+            await loadInstalledMods();
+            renderAll();
+            loadInstanceDetails();
+            toast(editing ? 'Профиль обновлён' : 'Профиль создан', name);
+            if (state.page !== 'instances') navigate('instances');
+          } catch (err) {
+            errorEl.textContent = err.message;
+            submitBtn.disabled = false;
+            submitBtn.textContent = editing ? 'Сохранить' : 'Создать профиль';
+          }
+        });
+      },
+    },
+  );
+  return overlay;
+}
+
+function confirmDeleteInstance(id) {
+  const instance = getInstance(id);
+  if (!instance || instance.isDefault) return;
+  openConfirm({
+    title: 'Удалить профиль?',
+    text: `Профиль <strong>${escapeHtml(instance.name)}</strong> и вся его папка будут удалены безвозвратно:<br /><code>${escapeHtml(instance.gameDir || '')}</code><br />Миры, моды и настройки оттуда восстановить не получится. Общие версии и библиотеки не затронуты.`,
+    confirmLabel: 'Удалить профиль',
+    onConfirm: async () => {
+      const result = await api.instancesDelete({ id });
+      if (result.config) state.config = result.config;
+      const current = getInstance();
+      if (current?.versionId) state.selectedVersionId = current.versionId;
+      await loadVersions(false, true);
+      await loadInstalledMods();
+      renderAll();
+      loadInstanceDetails();
+      toast('Профиль удалён', instance.name);
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ updates */
+function renderUpdateUI() {
+  const status = state.updateStatus;
+  const banner = $('#update-banner');
+  const settingsText = $('#update-status-text');
+  const badge = $('#update-version-badge');
+  const downloadBtn = $('#update-download-btn');
+  const installBtn = $('#update-install-btn');
+  const version = state.info?.launcherVersion || '1.0.0';
+  if (badge) badge.textContent = `v${version}`;
+
+  if (!status) {
+    if (banner) banner.hidden = true;
+    return;
+  }
+
+  const available = status.status === 'available';
+  const downloading = status.status === 'downloading';
+  const downloaded = status.status === 'downloaded';
+  const showBanner = (available || downloading || downloaded) && !state.updateBannerDismissed;
+
+  if (banner) {
+    banner.hidden = !showBanner;
+    const title = $('#update-banner-title');
+    const text = $('#update-banner-text');
+    const track = $('#update-banner-track');
+    const fill = $('#update-banner-fill');
+    const bannerDownload = $('#update-banner-download');
+    const bannerInstall = $('#update-banner-install');
+    if (title) {
+      title.textContent = downloaded
+        ? `Обновление v${status.availableVersion || ''} скачано`
+        : downloading
+          ? 'Скачивание обновления…'
+          : `Доступно обновление v${status.availableVersion || ''}`;
+    }
+    if (text) {
+      text.textContent = downloaded
+        ? 'Перезапустите лаунчер, чтобы завершить обновление.'
+        : downloading
+          ? `${status.percent || 0}%`
+          : `Сейчас установлена версия v${version}.`;
+    }
+    if (track) track.hidden = !downloading;
+    if (fill) fill.style.width = `${status.percent || 0}%`;
+    if (bannerDownload) bannerDownload.hidden = downloaded || downloading;
+    if (bannerInstall) bannerInstall.hidden = !downloaded;
+  }
+
+  if (settingsText) {
+    if (!status.supported) {
+      settingsText.textContent = 'Автообновление доступно в установленной сборке лаунчера.';
+    } else if (status.status === 'checking') {
+      settingsText.textContent = 'Проверка обновлений…';
+    } else if (available) {
+      settingsText.textContent = `Доступна версия v${status.availableVersion}. Нажмите «Скачать обновление».`;
+    } else if (downloading) {
+      settingsText.textContent = `Скачивание обновления: ${status.percent || 0}%`;
+    } else if (downloaded) {
+      settingsText.textContent = `Обновление v${status.availableVersion} скачано и готово к установке.`;
+    } else if (status.status === 'error') {
+      settingsText.textContent = `Не удалось проверить обновления: ${status.error || 'ошибка сети'}`;
+    } else {
+      settingsText.textContent = `Установлена последняя версия v${version}.`;
+    }
+  }
+  if (downloadBtn) downloadBtn.hidden = !(available || (status.status === 'error' && status.supported));
+  if (installBtn) installBtn.hidden = !downloaded;
+}
+
+async function checkUpdates(manual = false) {
+  state.updateManualCheck = manual;
+  try {
+    const result = await api.updatesCheck();
+    state.updateStatus = result;
+    renderUpdateUI();
+    if (manual) {
+      if (!result.supported) {
+        toast('Автообновление недоступно', 'В сборке из исходников обновляйтесь через git pull.', 'info', 5000);
+      } else if (result.status === 'available') {
+        toast('Доступно обновление', `v${result.availableVersion}`, 'info', 6000);
+      } else if (result.status === 'error') {
+        toast('Не удалось проверить обновления', result.error || 'Проверьте интернет.', 'error', 6000);
+      } else if (result.status !== 'checking') {
+        toast('У вас последняя версия', '', 'info', 3000);
+      }
+    }
+    return result;
+  } catch (error) {
+    if (manual) toast('Не удалось проверить обновления', error.message, 'error');
+    return null;
+  }
+}
+
 function renderSettings() {
   const settings = getSettings();
   const info = state.info || {};
@@ -1298,6 +1715,11 @@ function renderSettings() {
   $('#game-dir-path').textContent = info.gameDir || settings.gameDir || '…';
   $('#game-dir-path').title = info.gameDir || settings.gameDir || '';
   $('#about-version').textContent = `v${info.launcherVersion || '1.0.0'}`;
+  const logoVer = $('#logo-ver');
+  if (logoVer) logoVer.textContent = `v${info.launcherVersion || '1.0.0'}`;
+  const updateToggle = $('#update-auto-toggle');
+  if (updateToggle) updateToggle.checked = settings.autoCheckUpdates !== false;
+  renderUpdateUI();
 
   const javaSelect = $('#java-select');
   javaSelect.innerHTML =
@@ -1412,6 +1834,7 @@ function renderAll() {
   renderAccount();
   renderHome();
   renderVersionsPage();
+  renderInstances();
   renderSettings();
 }
 
@@ -1486,7 +1909,12 @@ function toggleConsole() {
 async function refreshConfig() {
   try {
     state.config = await api.getConfig();
-    if (!getAccount()) state.selectedVersionId = state.config.settings.selectedVersion || state.selectedVersionId;
+    const instance = getInstance();
+    if (instance?.versionId) {
+      state.selectedVersionId = instance.versionId;
+    } else if (!getAccount()) {
+      state.selectedVersionId = state.config.settings.selectedVersion || state.selectedVersionId;
+    }
   } catch {
     /* ignore */
   }
@@ -1506,6 +1934,8 @@ async function loadVersions(force = false, silent = false) {
     if (state.config) {
       state.config.stats = data.stats || state.config.stats;
       state.config.settings.selectedVersion = data.selectedVersion || state.config.settings.selectedVersion;
+      if (Array.isArray(data.instances)) state.config.instances = data.instances;
+      if (data.selectedInstanceId) state.config.selectedInstanceId = data.selectedInstanceId;
     }
     // A saved selection may point to a version that was deleted or is no
     // longer supported (for example an inherited Forge profile).
@@ -1594,7 +2024,20 @@ function selectVersion(id, { persist = true } = {}) {
   if (search) search.value = '';
   closePicker();
   renderHome();
-  if (persist) persistSettings({ selectedVersion: id });
+  if (persist) {
+    persistSettings({ selectedVersion: id });
+    const instance = getInstance();
+    if (instance && instance.versionId !== id) {
+      instance.versionId = id;
+      api
+        .instancesUpdate({ id: instance.id, patch: { versionId: id } })
+        .then((result) => {
+          if (result?.config?.instances) state.config.instances = result.config.instances;
+          renderInstances();
+        })
+        .catch(() => {});
+    }
+  }
 }
 
 function closePicker() {
@@ -2751,6 +3194,57 @@ async function handleAction(action, element) {
     case 'open-mods-page':
       navigate('mods');
       break;
+    case 'open-instances':
+      navigate('instances');
+      break;
+    case 'instance-play': {
+      const id = element.dataset.instance;
+      const instance = getInstance(id);
+      if (instance) {
+        const ok = await selectInstance(id, { silent: true });
+        if (ok) {
+          if (instance.versionId) state.selectedVersionId = instance.versionId;
+          navigate('home');
+          await onPlay();
+        }
+      }
+      break;
+    }
+    case 'instance-select':
+      await selectInstance(element.dataset.instance);
+      break;
+    case 'instance-edit':
+      openInstanceModal(getInstance(element.dataset.instance));
+      break;
+    case 'instance-duplicate': {
+      const button = element;
+      const original = button.innerHTML;
+      button.disabled = true;
+      button.textContent = 'Копируем…';
+      try {
+        const result = await api.instancesDuplicate({ id: element.dataset.instance });
+        if (result.config) state.config = result.config;
+        const created = result.instance;
+        if (created?.versionId) state.selectedVersionId = created.versionId;
+        await loadVersions(false, true);
+        await loadInstalledMods();
+        renderAll();
+        loadInstanceDetails();
+        toast('Профиль дублирован', created?.name || '');
+      } catch (error) {
+        toast('Не удалось дублировать профиль', error.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+      break;
+    }
+    case 'instance-delete':
+      confirmDeleteInstance(element.dataset.instance);
+      break;
+    case 'instance-folder':
+      await api.openFolder({ kind: 'instance', instanceId: element.dataset.instance });
+      break;
     case 'open-mods-menu':
       openModsModal();
       break;
@@ -2795,6 +3289,10 @@ function navigate(page) {
   $('#content').scrollTop = 0;
   if (page === 'versions') {
     loadVersions(false, true).catch(() => {});
+  }
+  if (page === 'instances') {
+    renderInstances();
+    loadInstanceDetails();
   }
   if (page === 'mods') {
     initModsPage();
@@ -2841,6 +3339,48 @@ function bindEvents() {
   // account
   $('#account-card').addEventListener('click', () => openAccountModal());
   $('#settings-account-btn').addEventListener('click', () => openAccountModal());
+
+  // instances
+  $('#instance-create-btn')?.addEventListener('click', () => openInstanceModal(null));
+  $('#chip-instance-btn')?.addEventListener('click', () => navigate('instances'));
+
+  // updates
+  $('#update-check-btn')?.addEventListener('click', () => checkUpdates(true));
+  $('#update-auto-toggle')?.addEventListener('change', (event) =>
+    persistSettings({ autoCheckUpdates: event.target.checked }),
+  );
+  const downloadUpdate = async () => {
+    try {
+      const result = await api.updatesDownload();
+      state.updateStatus = result;
+      renderUpdateUI();
+    } catch (error) {
+      toast('Не удалось скачать обновление', error.message, 'error');
+    }
+  };
+  const installUpdate = async () => {
+    if (state.running) {
+      toast('Игра запущена', 'Остановите игру перед установкой обновления.', 'error');
+      return;
+    }
+    openConfirm({
+      title: 'Установить обновление?',
+      text: 'Лаунчер перезапустится, и обновление применится. Текущая сессия игры не должна быть запущена.',
+      confirmLabel: 'Перезапустить и установить',
+      danger: false,
+      onConfirm: async () => {
+        await api.updatesInstall();
+      },
+    });
+  };
+  $('#update-download-btn')?.addEventListener('click', downloadUpdate);
+  $('#update-install-btn')?.addEventListener('click', installUpdate);
+  $('#update-banner-download')?.addEventListener('click', downloadUpdate);
+  $('#update-banner-install')?.addEventListener('click', installUpdate);
+  $('#update-banner-later')?.addEventListener('click', () => {
+    state.updateBannerDismissed = true;
+    renderUpdateUI();
+  });
 
   // play / stop
   $('#play-btn').addEventListener('click', onPlay);
@@ -3245,6 +3785,7 @@ function bindEvents() {
 
   api.onInstallDone((payload) => {
     state.install = null;
+    if (payload.config) state.config = payload.config;
     state.installed = payload.installed || state.installed;
     addLogLine(`[Установка] ${payload.record?.displayName || payload.versionId} установлена`, 'launcher');
     if (payload.record) {
@@ -3365,6 +3906,44 @@ function bindEvents() {
     if (error) error.textContent = payload.error || 'Неизвестная ошибка';
     if (retry) retry.hidden = false;
   });
+
+  // backend update events
+  api.onUpdateChecking?.((payload) => {
+    state.updateStatus = payload;
+    renderUpdateUI();
+  });
+  api.onUpdateAvailable?.((payload) => {
+    state.updateStatus = payload;
+    state.updateBannerDismissed = false;
+    renderUpdateUI();
+    toast('Доступно обновление', `v${payload.availableVersion || ''} — скачайте его в баннере сверху или в настройках.`, 'info', 8000);
+  });
+  api.onUpdateDownloaded?.((payload) => {
+    state.updateStatus = payload;
+    state.updateBannerDismissed = false;
+    renderUpdateUI();
+    toast('Обновление скачано', 'Перезапустите лаунчер, чтобы установить его.', 'success', 8000);
+  });
+  api.onUpdateProgress?.((payload) => {
+    state.updateStatus = payload;
+    renderUpdateUI();
+  });
+  api.onUpdateError?.((payload) => {
+    state.updateStatus = payload;
+    renderUpdateUI();
+    if (state.updateManualCheck) {
+      toast('Не удалось проверить обновления', payload.error || 'Проверьте интернет.', 'error', 6000);
+    }
+    state.updateManualCheck = false;
+  });
+  api.onUpdateNotAvailable?.((payload) => {
+    state.updateStatus = payload;
+    renderUpdateUI();
+    if (state.updateManualCheck) {
+      toast('У вас последняя версия', '', 'info', 3000);
+    }
+    state.updateManualCheck = false;
+  });
 }
 
 /* ------------------------------------------------------------------ boot */
@@ -3384,7 +3963,11 @@ async function boot() {
     ]);
     state.info = info;
     state.config = config;
-    state.selectedVersionId = config.settings.selectedVersion || 'latest-release';
+    const bootInstance = (config.instances || []).find(
+      (item) => item.id === config.selectedInstanceId,
+    );
+    state.selectedVersionId =
+      bootInstance?.versionId || config.settings.selectedVersion || 'latest-release';
     state.running = runningResult?.running || null;
     state.javaList = info.java || [];
     state.logs = Array.isArray(logs) ? logs : [];
@@ -3405,6 +3988,14 @@ async function boot() {
     detectJava({ silent: true });
     loadInstalledMods();
     loadModsStatus();
+    loadInstanceDetails();
+    api
+      .updatesStatus()
+      .then((status) => {
+        state.updateStatus = status;
+        renderUpdateUI();
+      })
+      .catch(() => {});
   } catch (error) {
     showFatal(error);
   }

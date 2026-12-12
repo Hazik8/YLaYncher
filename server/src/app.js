@@ -11,7 +11,7 @@ const {
   hashToken,
   hashPassword,
   verifyPassword,
-  newYlId,
+  newUserId,
   RateLimiter,
 } = require('./security');
 const { createMailer, verificationMessage, resetMessage } = require('./mailer');
@@ -21,8 +21,8 @@ const NICKNAME_RE = /^[\p{L}\p{N}_ -]+$/u;
 const DAY = 24 * 60 * 60 * 1000;
 
 function publicUser(row) {
+  // Внутренний id пользователя наружу не отдаём: его не существует для сайта и лаунчера.
   return {
-    id: row.id,
     email: row.email,
     nickname: row.nickname,
     avatarUrl: row.avatar_url || '',
@@ -99,10 +99,10 @@ function createApp(overrides = {}) {
 
   function generateUserId() {
     for (let attempt = 0; attempt < 20; attempt += 1) {
-      const id = newYlId();
+      const id = newUserId();
       if (!db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) return id;
     }
-    throw new Error('Не удалось сгенерировать уникальный YLaYncher ID');
+    throw new Error('Не удалось сгенерировать идентификатор пользователя');
   }
 
   async function issueToken(userId, type, hours) {
@@ -195,7 +195,9 @@ function createApp(overrides = {}) {
     return {
       token,
       source: bearer ? 'bearer' : 'cookie',
-      user: publicUser({ id: row.user_id, ...row }),
+      // Внутренний id живёт только здесь, в публичный профиль он не попадает.
+      userId: row.user_id,
+      user: publicUser(row),
     };
   }
 
@@ -266,7 +268,6 @@ function createApp(overrides = {}) {
     await issueToken(id, 'verify', config.verifyHours);
     return res.status(201).json({
       ok: true,
-      id,
       email,
       message: 'Аккаунт создан. Подтвердите почту по ссылке из письма.',
     });
@@ -356,8 +357,8 @@ function createApp(overrides = {}) {
           avatar_url = COALESCE(?, avatar_url),
           updated_at = ?
       WHERE id = ?
-    `).run(nickname ?? null, avatar ?? null, new Date().toISOString(), req.auth.user.id);
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.auth.user.id);
+    `).run(nickname ?? null, avatar ?? null, new Date().toISOString(), req.auth.userId);
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.auth.userId);
     return res.json({ ok: true, user: publicUser(user) });
   });
 

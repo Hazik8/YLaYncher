@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Y LaYncher — лаунчер Minecraft Java Edition</title>
-  <meta name="description" content="Y LaYncher — лаунчер Minecraft: Java Edition для Windows. Устанавливайте vanilla, Fabric, Forge, NeoForge и OptiFine, ищите моды в Modrinth и CurseForge, редактируйте скины и управляйте игровыми настройками." />
+  <meta name="description" content="Y LaYncher — лаунчер Minecraft: Java Edition для Windows. Устанавливайте vanilla, Fabric, Forge, NeoForge и OptiFine, создавайте отдельные игровые профили (Instances) с собственными мирами и модами, обновляйтесь автоматически, редактируйте скины и управляйте настройками." />
   <meta name="theme-color" content="#07100d" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Y LaYncher — лаунчер Minecraft Java Edition" />
-  <meta property="og:description" content="Vanilla, Fabric, Forge, NeoForge и OptiFine; каталог модов; редактор скинов; Microsoft и офлайн-аккаунты; автоматическая Java и гибкие настройки." />
+  <meta property="og:description" content="Vanilla, Fabric, Forge, NeoForge и OptiFine; игровые профили (Instances); каталог модов; редактор скинов; Microsoft и офлайн-аккаунты; автоматическое обновление и Java." />
   <meta property="og:image" content="assets/icon.png" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="apple-touch-icon" href="assets/icon.png" />
@@ -124,9 +124,9 @@
           <span class="title-underline" aria-hidden="true"></span>
         </div>
         <p class="lead">
-          Устанавливайте vanilla-версии Minecraft, Fabric, Forge, NeoForge и OptiFine. Ищите моды,
-          управляйте аккаунтами и настройками, рисуйте скины с 3D-просмотром —
-          всё в одном лаунчере с автоматической установкой подходящей Java.
+          Устанавливайте vanilla-версии Minecraft, Fabric, Forge, NeoForge и OptiFine. Держите
+          несколько игровых профилей с отдельными мирами и модами, обновляйтесь в один клик,
+          рисуйте скины с 3D-просмотром — всё в одном лаунчере с автоматической установкой Java.
         </p>
 
         <div class="hero-actions">
@@ -196,6 +196,7 @@
               <div class="lw-nav" role="tablist" aria-label="Разделы лаунчера">
                 <button class="active" type="button" data-demo-tab="home" role="tab" aria-selected="true"><svg><use href="#i-home"/></svg> Главная</button>
                 <button type="button" data-demo-tab="versions" role="tab" aria-selected="false"><svg><use href="#i-cube"/></svg> Версии</button>
+                <button type="button" data-demo-tab="instances" role="tab" aria-selected="false"><svg><use href="#i-list"/></svg> Профили</button>
                 <button type="button" data-demo-tab="mods" role="tab" aria-selected="false"><svg><use href="#i-mod"/></svg> Моды</button>
                 <button type="button" data-demo-tab="skins" role="tab" aria-selected="false"><svg><use href="#i-user"/></svg> Скины</button>
                 <button type="button" data-demo-tab="settings" role="tab" aria-selected="false"><svg><use href="#i-gear"/></svg> Настройки</button>
@@ -253,6 +254,16 @@
                 <p class="lw-note">Файлы и библиотеки загружаются автоматически.</p>
               </div>
 
+              <div class="lw-panel" data-demo-panel="instances" hidden>
+                <div class="lw-subhead"><span>Игровые профили</span><span class="lw-mini"><svg><use href="#i-refresh"/></svg></span></div>
+                <div class="lw-version-list">
+                  <div class="lw-version"><span class="lw-v-dot"></span><strong>Выживание</strong><small>1.21.8 · Fabric</small><em>активен</em></div>
+                  <div class="lw-version"><span class="lw-v-dot violet"></span><strong>С модами</strong><small>1.20.6 · Forge</small><em>12 мир.</em></div>
+                  <div class="lw-version"><span class="lw-v-dot cyan"></span><strong>Снапшоты</strong><small>Последний релиз</small><em>OptiFine</em></div>
+                </div>
+                <p class="lw-note">У каждого профиля — свои миры, моды и настройки. Обновления лаунчера ставятся автоматически.</p>
+              </div>
+
               <div class="lw-panel" data-demo-panel="mods" hidden>
                 <div class="lw-subhead"><span>Каталог модов</span><span class="lw-mini"><svg><use href="#i-refresh"/></svg></span></div>
                 <div class="lw-source"><span class="active">Modrinth</span><span>CurseForge</span></div>
@@ -306,8 +317,8 @@
     <!-- ================= MARQUEE ================= -->
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
-        <span>Vanilla</span><b>◆</b><span>Fabric</span><b>◆</b><span>Forge</span><b>◆</b><span>NeoForge</span><b>◆</b><span>OptiFine</span><b>◆</b><span>Modrinth</span><b>◆</b><span>CurseForge</span><b>◆</b><span>Скины</span><b>◆</b><span>Microsoft</span><b>◆</b><span>Офлайн-аккаунт</span><b>◆</b><span>Авто-Java</span><b>◆</b><span>Windows 10/11</span><b>◆</b>
-        <span>Vanilla</span><b>◆</b><span>Fabric</span><b>◆</b><span>Forge</span><b>◆</b><span>NeoForge</span><b>◆</b><span>OptiFine</span><b>◆</b><span>Modrinth</span><b>◆</b><span>CurseForge</span><b>◆</b><span>Скины</span><b>◆</b><span>Microsoft</span><b>◆</b><span>Офлайн-аккаунт</span><b>◆</b><span>Авто-Java</span><b>◆</b><span>Windows 10/11</span><b>◆</b>
+        <span>Vanilla</span><b>◆</b><span>Fabric</span><b>◆</b><span>Forge</span><b>◆</b><span>NeoForge</span><b>◆</b><span>OptiFine</span><b>◆</b><span>Modrinth</span><b>◆</b><span>CurseForge</span><b>◆</b><span>Скины</span><b>◆</b><span>Игровые профили</span><b>◆</b><span>Автообновление</span><b>◆</b><span>Microsoft</span><b>◆</b><span>Офлайн-аккаунт</span><b>◆</b><span>Авто-Java</span><b>◆</b><span>Windows 10/11</span><b>◆</b>
+        <span>Vanilla</span><b>◆</b><span>Fabric</span><b>◆</b><span>Forge</span><b>◆</b><span>NeoForge</span><b>◆</b><span>OptiFine</span><b>◆</b><span>Modrinth</span><b>◆</b><span>CurseForge</span><b>◆</b><span>Скины</span><b>◆</b><span>Игровые профили</span><b>◆</b><span>Автообновление</span><b>◆</b><span>Microsoft</span><b>◆</b><span>Офлайн-аккаунт</span><b>◆</b><span>Авто-Java</span><b>◆</b><span>Windows 10/11</span><b>◆</b>
       </div>
     </div>
 
@@ -367,6 +378,19 @@
           <div class="feature-chips"><span>Modrinth</span><span>CurseForge · API-ключ</span><span>Fabric</span><span>Forge</span><span>NeoForge</span><span>Quilt</span></div>
         </article>
 
+        <article class="feature-card feature-wide">
+          <div class="feature-icon violet"><svg><use href="#i-list"/></svg></div>
+          <h3>Игровые профили (Instances)</h3>
+          <p>Создавайте отдельные профили под каждую сборку: у каждого — свои миры, моды, ресурспаки и настройки памяти, окна и JVM. Версии и библиотеки общие, поэтому заново ничего скачивать не нужно. Профили можно дублировать и удалять, а основной всегда остаётся под рукой.</p>
+          <div class="feature-chips"><span>Отдельные saves/mods</span><span>Своя версия</span><span>Дублирование</span><span>Настройки на профиль</span></div>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon lime"><svg><use href="#i-refresh"/></svg></div>
+          <h3>Автообновления</h3>
+          <p>Лаунчер сам проверяет новые версии на GitHub после запуска, скачивает обновление в фоне и предлагает перезапуститься — руками качать установщик больше не нужно. Проверку можно отключить в настройках.</p>
+        </article>
+
         <article class="feature-card">
           <div class="feature-icon cyan"><svg><use href="#i-user"/></svg></div>
           <h3>Редактор скинов</h3>
@@ -389,6 +413,11 @@
             <span class="benefit-icon"><svg><use href="#i-zap"/></svg></span>
             <h3>Запуск без подготовки</h3>
             <p>Подходящая Java находится или скачивается сама. Отдельно ничего ставить не нужно.</p>
+          </article>
+          <article class="benefit-card">
+            <span class="benefit-icon"><svg><use href="#i-refresh"/></svg></span>
+            <h3>Всегда свежая версия</h3>
+            <p>Автообновление из GitHub Releases: проверка при запуске, скачивание в фоне, перезапуск — и вы уже на новой версии.</p>
           </article>
           <article class="benefit-card">
             <span class="benefit-icon"><svg><use href="#i-lock"/></svg></span>
@@ -444,7 +473,7 @@
       <div id="releases-list" class="releases-list" aria-live="polite"></div>
 
       <p class="release-note">
-        Список версий лаунчера формируется из GitHub Releases автоматически. Установщик Windows публикуется вместе с релизом.
+        Список версий лаунчера формируется из GitHub Releases автоматически. Установщик Windows публикуется вместе с релизом — а установленный лаунчер после этого обновится сам через встроенное автообновление.
       </p>
     </section>
 
@@ -475,7 +504,7 @@
           <span class="step-number">03</span>
           <div class="step-icon"><svg><use href="#i-play"/></svg></div>
           <h3>Выберите версию и играйте</h3>
-          <p>Добавьте аккаунт, выберите версию или модлоадер, нажмите «Играть». Прогресс установки и логи видны прямо в лаунчере.</p>
+          <p>Добавьте аккаунт, выберите версию или модлоадер, при желании создайте отдельный игровой профиль под эту сборку и нажмите «Играть».</p>
         </article>
       </div>
 
@@ -532,6 +561,16 @@
           <details class="faq-item">
             <summary>Почему Windows предупреждает при запуске?<svg><use href="#i-chevron"/></svg></summary>
             <p>Установщик не подписан сертификатом издателя, поэтому SmartScreen может показать предупреждение. Если файл скачан со страницы релиза проекта на GitHub, это ожидаемое предупреждение для неподписанного приложения.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Что такое игровые профили (Instances)?<svg><use href="#i-chevron"/></svg></summary>
+            <p>Профиль — это отдельная папка игры со своими мирами (<code>saves</code>), модами (<code>mods</code>), ресурспаками и настройками запуска: версией, памятью, разрешением и JVM-аргументами. Удобно держать ванильное выживание, сборку с модами и снапшоты по отдельности. Сами версии Minecraft и библиотеки при этом общие — скачивать их для каждого профиля не нужно. Основной профиль использует обычную папку <code>.minecraft</code>, остальные хранятся в папке данных лаунчера.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Как обновляется лаунчер?<svg><use href="#i-chevron"/></svg></summary>
+            <p>Автоматически: после запуска Y LaYncher проверяет GitHub Releases, скачивает новую версию в фоне и показывает кнопку «Перезапустить и установить». Ручную проверку можно вызвать в настройках, там же — отключить автопроверку. В сборке из исходников автообновление недоступно: используйте <code>git pull</code>.</p>
           </details>
 
           <details class="faq-item">

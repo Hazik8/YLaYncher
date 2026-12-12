@@ -10,6 +10,7 @@ const { getNews } = require('./lib/news');
 const {
   getPaths,
   ensureGameDirs,
+  ensureInstanceDirs,
   getSystemInfo,
   getJavaCandidates,
   pickFolder,
@@ -17,6 +18,7 @@ const {
   openPath,
   openExternal,
 } = require('./lib/system');
+const updater = require('./lib/updater');
 const {
   installVersion,
   getVersionList,
@@ -155,17 +157,174 @@ function createWindow() {
 function registerIpc() {
   ipcMain.handle('app:info', async () => {
     const settings = store.getSettings();
-    const paths = getPaths(settings.gameDir);
+    const paths = getPaths(settings.gameDir, store.effectiveGameDir());
     await ensureGameDirs(paths).catch(() => {});
+    await ensureInstanceDirs(paths).catch(() => {});
+    const selected = store.getSelectedInstance();
     return {
       ...(await getSystemInfo(settings)),
       configFile: store.file,
       running: game.runningInfo(),
       paths,
+      instance: selected
+        ? { ...selected, gameDir: store.effectiveGameDir(selected) }
+        : null,
     };
   });
 
   ipcMain.handle('config:get', () => store.publicConfig());
+
+  /* ------------------------- игровые профили (Instances) ------------------------- */
+
+  ipcMain.handle('instances:create', async (_event, payload = {}) => {
+    const source = payload.copyFromId ? store.getInstance(payload.copyFromId) : null;
+    const instance = store.createInstance({
+      name: payload.name,
+      versionId: payload.versionId || source?.versionId,
+    });
+    if (source && !source.isDefault) {
+      const dest = store.effectiveGameDir(instance);
+      try {
+        await fs.promises.cp(store.effectiveGameDir(source), dest, {
+          recursive: true,
+          force: false,
+          errorOnExist: false,
+        });
+      } catch {
+        /* копия папки не удалась — профиль всё равно создан пустым */
+      }
+    } else if (source && source.isDefault) {
+      // Копируем только содержимое мира из общей папки, не версии/библиотеки.
+      const srcDir = store.effectiveGameDir(source);
+      const dest = store.effectiveGameDir(instance);
+      for (const sub of ['mods', 'saves', 'resourcepacks']) {
+        try {
+          await fs.promises.cp(path.join(srcDir, sub), path.join(dest, sub), {
+            recursive: true,
+            force: false,
+            errorOnExist: false,
+          });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    if (source) {
+      try {
+        store.updateInstance(instance.id, {
+          memoryMax: source.memoryMax,
+          memoryMin: source.memoryMin,
+          width: source.width,
+          height: source.height,
+          fullscreen: source.fullscreen,
+          javaPath: source.javaPath,
+          jvmArgs: source.jvmArgs,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+    return { instance: { ...store.getInstance(instance.id), gameDir: store.effectiveGameDir(instance) }, config: store.publicConfig() };
+  });
+
+  ipcMain.handle('instances:update', (_event, { id, patch } = {}) => {
+    const instance = store.updateInstance(id, patch || {});
+    // Выбор версии на главной синхронизируем с глобальной настройкой —
+    // её читают старые места и дефолтный профиль.
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'versionId')) {
+      store.patchSettings({ selectedVersion: instance.versionId });
+    }
+    return { instance: { ...instance, gameDir: store.effectiveGameDir(instance) }, config: store.publicConfig() };
+  });
+
+  ipcMain.handle('instances:select', (_event, { id } = {}) => {
+    const instance = store.selectInstance(id);
+    return { instance: { ...instance, gameDir: store.effectiveGameDir(instance) }, config: store.publicConfig() };
+  });
+
+  ipcMain.handle('instances:duplicate', async (_event, { id } = {}) => {
+    const source = store.getInstance(id);
+    if (!source) throw new Error('Профиль не найден');
+    const { id: _ignored, ...sourceCopy } = source;
+    const provisionalName = `${source.name} (копия)`.slice(0, 40);
+    // Имя может совпасть при повторном дублировании — добавляем номер.
+    let name = provisionalName;
+    let counter = 2;
+    while (store.get().instances.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      name = `${source.name} (копия ${counter})`.slice(0, 40);
+      counter += 1;
+    }
+    const instance = store.addDuplicatedInstance({
+      name,
+      versionId: source.versionId,
+      source: sourceCopy,
+    });
+    const dest = store.effectiveGameDir(instance);
+    await fs.promises.mkdir(dest, { recursive: true });
+    if (!source.isDefault) {
+      await fs.promises.cp(store.effectiveGameDir(source), dest, {
+        recursive: true,
+        force: false,
+        errorOnExist: false,
+      });
+    } else {
+      const srcDir = store.effectiveGameDir(source);
+      for (const sub of ['mods', 'saves', 'resourcepacks']) {
+        try {
+          await fs.promises.cp(path.join(srcDir, sub), path.join(dest, sub), {
+            recursive: true,
+            force: false,
+            errorOnExist: false,
+          });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    return { instance: { ...store.getInstance(instance.id), gameDir: dest }, config: store.publicConfig() };
+  });
+
+  ipcMain.handle('instances:delete', async (_event, { id } = {}) => {
+    if (game.isRunning() && game.runningInfo()?.instanceId === id) {
+      throw new Error('Нельзя удалить профиль, пока игра запущена');
+    }
+    const removed = store.removeInstance(id);
+    const dir = removed.gameDir || store.instanceDir(removed.id);
+    // Папка профиля удаляется целиком: saves, mods и настройки мира.
+    await fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
+    return { config: store.publicConfig() };
+  });
+
+  ipcMain.handle('instances:details', async () => {
+    const details = [];
+    for (const instance of store.get().instances) {
+      const dir = store.effectiveGameDir(instance);
+      const count = async (sub) => {
+        try {
+          const entries = await fs.promises.readdir(path.join(dir, sub), { withFileTypes: true });
+          return entries.filter((entry) => entry.isDirectory()).length;
+        } catch {
+          return 0;
+        }
+      };
+      const modsEntries = await fs.promises
+        .readdir(path.join(dir, 'mods'))
+        .catch(() => []);
+      details.push({
+        id: instance.id,
+        saves: await count('saves'),
+        mods: modsEntries.filter((name) => /\.jar(\.disabled)?$/i.test(name)).length,
+      });
+    }
+    return { ok: true, details };
+  });
+
+  /* ------------------------- автообновление ------------------------- */
+
+  ipcMain.handle('update:status', () => updater.getStatus());
+  ipcMain.handle('update:check', async () => updater.checkForUpdates());
+  ipcMain.handle('update:download', async () => updater.downloadUpdate());
+  ipcMain.handle('update:install', () => updater.quitAndInstall());
 
   ipcMain.handle('settings:patch', (_event, patch) => {
     const next = { ...patch };
@@ -278,13 +437,15 @@ function registerIpc() {
   });
 
   ipcMain.handle('versions:list', async (_event, { force } = {}) => {
-    const data = await getVersionList(store.gameDir(), Boolean(force));
+    const data = await getVersionList(store.gameDir(), Boolean(force), store.effectiveGameDir());
     const config = store.get();
     return {
       ...data,
       stats: config.stats,
       selectedVersion: config.settings.selectedVersion,
       latest: data.latest,
+      instances: store.publicConfig().instances,
+      selectedInstanceId: config.selectedInstanceId,
     };
   });
 
@@ -292,6 +453,7 @@ function registerIpc() {
     if (!versionId) throw new Error('Не указана версия');
     const jobId = crypto.randomUUID();
     const job = { cancelled: false, versionId, loader };
+    const instanceAtStart = store.getSelectedInstance();
     installJobs.set(jobId, job);
 
     const run = async () => {
@@ -305,13 +467,23 @@ function registerIpc() {
             send('install:progress', { jobId, versionId, loader, ...progress }),
           isCancelled: () => job.cancelled,
         });
-        const installed = await getVersionList(store.gameDir());
+        // Профиль, в котором начали установку, теперь указывает на эту сборку.
+        if (record?.id && instanceAtStart) {
+          try {
+            store.updateInstance(instanceAtStart.id, { versionId: record.id });
+            store.patchSettings({ selectedVersion: record.id });
+          } catch {
+            /* профиль могли удалить во время установки */
+          }
+        }
+        const installed = await getVersionList(store.gameDir(), false, store.effectiveGameDir());
         send('install:done', {
           jobId,
           versionId,
           loader,
           record,
           installed: installed.installed,
+          config: store.publicConfig(),
         });
       } catch (error) {
         send('install:error', {
@@ -342,16 +514,36 @@ function registerIpc() {
       throw new Error('Нельзя удалить версию, пока игра запущена');
     }
     await deleteVersion(versionId, store.gameDir());
-    return { installed: await getVersionList(store.gameDir()).then((data) => data.installed) };
+    // Профили, указывавшие на удалённую сборку, возвращаются к последнему релизу.
+    for (const instance of [...store.get().instances]) {
+      if (instance.versionId === versionId) {
+        try {
+          store.updateInstance(instance.id, { versionId: 'latest-release' });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    if (store.get().settings.selectedVersion === versionId) {
+      store.patchSettings({ selectedVersion: 'latest-release' });
+    }
+    return {
+      installed: await getVersionList(store.gameDir(), false, store.effectiveGameDir()).then(
+        (data) => data.installed,
+      ),
+      config: store.publicConfig(),
+    };
   });
 
-  ipcMain.handle('versions:open-folder', async (_event, { kind = 'game', versionId }) => {
-    const paths = getPaths(store.gameDir());
+  ipcMain.handle('versions:open-folder', async (_event, { kind = 'game', versionId, instanceId }) => {
+    const instance = instanceId ? store.getInstance(instanceId) : store.getSelectedInstance();
+    const paths = getPaths(store.gameDir(), store.effectiveGameDir(instance));
     let target = paths.gameDir;
     if (kind === 'mods') target = path.join(paths.gameDir, 'mods');
     else if (kind === 'version' && versionId) target = path.join(paths.versions, versionId);
     else if (kind === 'logs') target = path.join(paths.gameDir, 'logs');
     else if (kind === 'saves') target = path.join(paths.gameDir, 'saves');
+    else if (kind === 'instance') target = paths.gameDir;
     return openPath(target);
   });
 
@@ -411,7 +603,7 @@ function registerIpc() {
       projectId: String(payload.projectId || ''),
       gameVersion: String(payload.gameVersion || ''),
       loader: payload.loader ? String(payload.loader) : '',
-      gameDir: store.gameDir(),
+      gameDir: store.effectiveGameDir(),
       isCancelled: () => false,
     };
 
@@ -432,7 +624,7 @@ function registerIpc() {
 
   ipcMain.handle('mods:installed', async () => {
     try {
-      return { ok: true, mods: await listInstalledMods(store.gameDir()) };
+      return { ok: true, mods: await listInstalledMods(store.effectiveGameDir()) };
     } catch (error) {
       return { ok: false, error: error?.message || 'Не удалось прочитать папку mods', mods: [] };
     }
@@ -440,7 +632,7 @@ function registerIpc() {
 
   ipcMain.handle('mods:delete', async (_event, { fileName } = {}) => {
     try {
-      return { ok: true, mods: await deleteInstalledMod(store.gameDir(), fileName) };
+      return { ok: true, mods: await deleteInstalledMod(store.effectiveGameDir(), fileName) };
     } catch (error) {
       return { ok: false, error: error?.message || 'Не удалось удалить мод', mods: [] };
     }
@@ -448,13 +640,13 @@ function registerIpc() {
 
   ipcMain.handle('mods:toggle', async (_event, { fileName, enabled } = {}) => {
     try {
-      return { ok: true, mods: await setModEnabled(store.gameDir(), fileName, Boolean(enabled)) };
+      return { ok: true, mods: await setModEnabled(store.effectiveGameDir(), fileName, Boolean(enabled)) };
     } catch (error) {
       return { ok: false, error: error?.message || 'Не удалось переключить мод', mods: [] };
     }
   });
 
-  ipcMain.handle('mods:open-folder', () => openPath(modsDirOf(store.gameDir())));
+  ipcMain.handle('mods:open-folder', () => openPath(modsDirOf(store.effectiveGameDir())));
 
   ipcMain.handle('skins:current', async () => {
     const account = store.getSelectedAccount();
@@ -501,11 +693,14 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('game:launch', async (_event, { versionId }) => {
+  ipcMain.handle('game:launch', async (_event, { versionId, instanceId } = {}) => {
     if (!versionId) return { ok: false, error: 'Версия не выбрана' };
     if (game.isRunning()) return { ok: false, error: 'Игра уже запущена' };
 
-    const settings = store.getSettings();
+    const instance = instanceId ? store.getInstance(instanceId) : store.getSelectedInstance();
+    const settings = store.effectiveSettings(instance);
+    const sharedDir = settings.sharedGameDir;
+    store.ensureInstanceDirs(instance);
     let account = store.getSelectedAccount();
     if (!account) return { ok: false, error: 'Сначала добавьте игровой аккаунт' };
 
@@ -520,13 +715,13 @@ function registerIpc() {
       };
     }
 
-    let record = await getInstalledRecord(versionId, settings.gameDir);
+    let record = await getInstalledRecord(versionId, sharedDir, settings.gameDir);
     let installedNow = false;
     let installLoader = null;
 
     if (!record) {
       if (String(versionId).startsWith('fabric-loader-')) {
-        const info = await getFabricInfoForVersion(versionId, settings.gameDir).catch(() => null);
+        const info = await getFabricInfoForVersion(versionId, sharedDir).catch(() => null);
         if (!info) {
           return {
             ok: false,
@@ -557,7 +752,7 @@ function registerIpc() {
           versionId: targetVersionId,
           loader: job.loader,
           loaderVersion: installLoader?.loaderVersion,
-          gameDir: settings.gameDir,
+          gameDir: sharedDir,
           onProgress: (progress) =>
             send('install:progress', {
               jobId,
@@ -568,12 +763,20 @@ function registerIpc() {
           isCancelled: () => job.cancelled,
         });
         installedNow = true;
+        if (record?.id && instance) {
+          try {
+            store.updateInstance(instance.id, { versionId: record.id });
+          } catch {
+            /* ignore */
+          }
+        }
         send('install:done', {
           jobId,
           versionId: targetVersionId,
           loader: job.loader,
           record,
-          installed: await getVersionList(settings.gameDir).then((data) => data.installed),
+          installed: await getVersionList(sharedDir, false, settings.gameDir).then((data) => data.installed),
+          config: store.publicConfig(),
         });
       } catch (error) {
         send('install:error', {
@@ -588,7 +791,7 @@ function registerIpc() {
         installJobs.delete(jobId);
       }
     } else {
-      const validation = await game.validateInstallation(record, settings.gameDir);
+      const validation = await game.validateInstallation(record, sharedDir, settings.gameDir);
       if (!validation.ok) {
         const jobId = `repair-${Date.now()}`;
         const loader = ['fabric', 'forge', 'neoforge', 'optifine'].includes(record.loader)
@@ -608,7 +811,7 @@ function registerIpc() {
             versionId: targetVersionId,
             loader,
             loaderVersion: record.loaderVersion,
-            gameDir: settings.gameDir,
+            gameDir: sharedDir,
             onProgress: (progress) =>
               send('install:progress', {
                 jobId,
@@ -631,7 +834,8 @@ function registerIpc() {
           versionId: targetVersionId,
           loader,
           record,
-          installed: await getVersionList(settings.gameDir).then((data) => data.installed),
+          installed: await getVersionList(sharedDir, false, settings.gameDir).then((data) => data.installed),
+          config: store.publicConfig(),
         });
       }
     }
@@ -652,6 +856,7 @@ function registerIpc() {
         },
         onExit: (info) => {
           store.addPlaytime(record.id, info.seconds);
+          store.addInstancePlaytime(info.instanceId || instance?.id, info.seconds);
           send('game:exit', {
             ...info,
             account: store.publicAccount(store.getAccount(account.id)),
@@ -781,6 +986,15 @@ if (!gotLock) {
     store = new Store();
     registerIpc();
     createWindow();
+
+    // Автообновление: тихо проверяем новую версию GitHub Releases через
+    // несколько секунд после запуска (только в упакованной сборке).
+    updater.init(send);
+    if (store.getSettings().autoCheckUpdates !== false) {
+      setTimeout(() => {
+        updater.checkForUpdates().catch(() => {});
+      }, 6000);
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -3,7 +3,6 @@
 const crypto = require('crypto');
 
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64, maxmem: 64 * 1024 * 1024 };
-const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function randomToken(bytes = 32) {
   return crypto.randomBytes(bytes).toString('base64url');
@@ -57,12 +56,10 @@ function verifyPassword(password, stored) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
-function newYlId() {
-  let value = '';
-  for (let i = 0; i < 8; i += 1) {
-    value += ID_ALPHABET[crypto.randomInt(ID_ALPHABET.length)];
-  }
-  return `YL-${value}`;
+// Внутренний идентификатор пользователя. Никому не показывается:
+// ни сайт, ни лаунчер его не отправляют и не отображают.
+function newUserId() {
+  return crypto.randomUUID();
 }
 
 class RateLimiter {
@@ -93,6 +90,6 @@ module.exports = {
   hashToken,
   hashPassword,
   verifyPassword,
-  newYlId,
+  newUserId,
   RateLimiter,
 };

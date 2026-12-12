@@ -1,7 +1,25 @@
 {
-  "generatedAt": "2026-12-03T10:16:17.758Z",
+  "generatedAt": "2026-12-12T17:47:12.071Z",
   "repo": "Hazik8/YLaYncher",
   "releases": [
+    {
+      "tag": "v1.1.0",
+      "name": "Y.LaYncher 1.1.0",
+      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.1.0",
+      "publishedAt": "2026-12-03T15:20:37Z",
+      "prerelease": false,
+      "body": "Добавлено:\r\nYL аккаунты",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.1.0/Y.LaYncher.Setup.exe",
+          "size": 82330676,
+          "downloads": 2,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 2
+    },
     {
       "tag": "v1.0.0",
       "name": "Y.LaYncher 1.0.0",
@@ -14,11 +32,11 @@
           "name": "Y.LaYncher.Setup.exe",
           "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.0.0/Y.LaYncher.Setup.exe",
           "size": 82327346,
-          "downloads": 3,
+          "downloads": 6,
           "platform": "windows"
         }
       ],
-      "downloads": 3
+      "downloads": 6
     }
   ]
 }

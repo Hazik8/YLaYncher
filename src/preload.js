@@ -57,6 +57,20 @@ contextBridge.exposeInMainWorld('api', {
   openPath: (target) => ipcRenderer.invoke('system:open-path', { target }),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', { url }),
 
+  // Игровые профили (Instances)
+  instancesCreate: (payload) => ipcRenderer.invoke('instances:create', payload),
+  instancesUpdate: (payload) => ipcRenderer.invoke('instances:update', payload),
+  instancesSelect: (payload) => ipcRenderer.invoke('instances:select', payload),
+  instancesDuplicate: (payload) => ipcRenderer.invoke('instances:duplicate', payload),
+  instancesDelete: (payload) => ipcRenderer.invoke('instances:delete', payload),
+  instancesDetails: () => ipcRenderer.invoke('instances:details'),
+
+  // Автообновление (GitHub Releases)
+  updatesStatus: () => ipcRenderer.invoke('update:status'),
+  updatesCheck: () => ipcRenderer.invoke('update:check'),
+  updatesDownload: () => ipcRenderer.invoke('update:download'),
+  updatesInstall: () => ipcRenderer.invoke('update:install'),
+
   // YLaYncher Accounts — тот же сервер, что и у сайта.
   ylAccount: {
     status: () => ipcRenderer.invoke('yl-account:status'),
@@ -88,4 +102,10 @@ contextBridge.exposeInMainWorld('api', {
   onMicrosoftStatus: subscribe('microsoft:status'),
   onMicrosoftDone: subscribe('microsoft:done'),
   onMicrosoftError: subscribe('microsoft:error'),
+  onUpdateAvailable: subscribe('update:available'),
+  onUpdateDownloaded: subscribe('update:downloaded'),
+  onUpdateProgress: subscribe('update:progress'),
+  onUpdateError: subscribe('update:error'),
+  onUpdateNotAvailable: subscribe('update:not-available'),
+  onUpdateChecking: subscribe('update:checking'),
 });

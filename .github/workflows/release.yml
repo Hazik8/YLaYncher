@@ -42,6 +42,9 @@ jobs:
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Нужен electron-builder'у для генерации latest.yml (автообновления);
+          # сам релиз публикует следующий шаг.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm run dist 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) {
@@ -60,6 +63,8 @@ jobs:
           draft: false
           files: |
             dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

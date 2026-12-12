@@ -1,6 +1,6 @@
 {
   "name": "y-layncher",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Y LaYncher — быстрый и красивый лаунчер Minecraft",
   "main": "src/main/main.js",
   "author": "Y LaYncher",
@@ -43,9 +43,18 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Y LaYncher"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Hazik8",
+        "repo": "YLaYncher",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
-    "adm-zip": "^0.6.1"
+    "adm-zip": "^0.6.1",
+    "electron-updater": "^6.3.9"
   }
 }

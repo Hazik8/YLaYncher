@@ -60,12 +60,12 @@ async function registerUser(ctx, email = 'player@example.com', password = 'Stron
   return response.body;
 }
 
-test('регистрация создаёт реального пользователя с YL ID и хэшем пароля', async (t) => {
+test('регистрация создаёт реального пользователя и хэш пароля, id наружу не отдаётся', async (t) => {
   const ctx = await setup();
   t.after(() => { ctx.server.closeAllConnections?.(); ctx.server.close(); ctx.db.close(); });
 
   const registered = await registerUser(ctx);
-  assert.match(registered.id, /^YL-[A-Z2-9]{8}$/);
+  assert.equal(registered.id, undefined);
   assert.equal(registered.email, 'player@example.com');
   assert.equal(ctx.mail.length, 1);
 
@@ -94,7 +94,7 @@ test('подтверждение почты выдаёт сессию, проф�
   const verified = await api(ctx, '/api/auth/verify', 'POST', { token: tokenFromMail(ctx, 'Подтверждение') });
   assert.equal(verified.status, 200, JSON.stringify(verified.body));
   assert.equal(verified.body.user.emailVerified, true);
-  assert.equal(verified.body.user.id, registered.id);
+  assert.equal(verified.body.user.id, undefined);
   assert.ok(verified.body.sessionToken);
 
   const auth = { Authorization: `Bearer ${verified.body.sessionToken}` };

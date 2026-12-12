@@ -81,8 +81,8 @@ function offlineAccessToken(account) {
     .slice(0, 32);
 }
 
-async function validateInstallation(record, gameDir) {
-  const paths = getPaths(gameDir);
+async function validateInstallation(record, gameDir, playDir) {
+  const paths = getPaths(gameDir, playDir);
   const versionDir = path.join(paths.versions, record.id);
   const missing = [];
   const meta = await readVersionMeta(record.id, gameDir);
@@ -294,11 +294,15 @@ function analyzeFailure(lines) {
 async function launchVersion({ record, account, settings, onStatus, onLog, onStarted, onExit, onSecret }) {
   if (current) throw new Error('Игра уже запущена');
 
-  const paths = getPaths(settings.gameDir);
+  const sharedDir = settings.sharedGameDir || settings.gameDir;
+  const paths = getPaths(sharedDir, settings.gameDir);
   await fsp.mkdir(paths.gameDir, { recursive: true });
+  await fsp.mkdir(path.join(paths.gameDir, 'mods'), { recursive: true }).catch(() => {});
+  await fsp.mkdir(path.join(paths.gameDir, 'saves'), { recursive: true }).catch(() => {});
+  await fsp.mkdir(path.join(paths.gameDir, 'resourcepacks'), { recursive: true }).catch(() => {});
 
   onStatus?.({ stage: 'prepare', message: 'Проверка файлов версии…', percent: 0 });
-  const validation = await validateInstallation(record, settings.gameDir);
+  const validation = await validateInstallation(record, sharedDir, settings.gameDir);
   if (!validation.ok) {
     const error = new Error(
       `Файлы версии повреждены или неполные (${validation.missing.slice(0, 3).join(', ')}). Переустановите версию.`,
@@ -370,6 +374,7 @@ async function launchVersion({ record, account, settings, onStatus, onLog, onSta
   const session = {
     child,
     record,
+    instanceId: settings.instanceId || null,
     startedAt,
     stopped: false,
     recent: [],
@@ -413,6 +418,7 @@ async function launchVersion({ record, account, settings, onStatus, onLog, onSta
     }
     onExit?.({
       versionId: record.id,
+      instanceId: session.instanceId,
       code: code ?? -1,
       signal: signal || null,
       seconds,
@@ -446,6 +452,7 @@ async function launchVersion({ record, account, settings, onStatus, onLog, onSta
 
   onStarted?.({
     versionId: record.id,
+    instanceId: settings.instanceId || null,
     displayName: record.displayName || record.id,
     pid: child.pid,
     java,
@@ -462,6 +469,7 @@ function runningInfo() {
   if (!current) return null;
   return {
     versionId: current.record.id,
+    instanceId: current.instanceId || null,
     displayName: current.record.displayName || current.record.id,
     startedAt: current.startedAt,
     pid: current.child.pid,

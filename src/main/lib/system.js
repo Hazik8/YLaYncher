@@ -30,10 +30,15 @@ function osName() {
   return 'linux';
 }
 
-function getPaths(gameDir) {
+function getPaths(gameDir, playDir) {
   const base = gameDir || path.join(app.getPath('appData'), '.minecraft');
+  // playDir — изолированная папка игрового профиля (Instances): сюда пишутся
+  // saves/mods/options.txt. Версии, библиотеки и assets остаются общими в base.
+  const play = playDir || base;
   return {
-    gameDir: base,
+    gameDir: play,
+    playDir: play,
+    sharedDir: base,
     assets: path.join(base, 'assets'),
     libraries: path.join(base, 'libraries'),
     versions: path.join(base, 'versions'),
@@ -41,6 +46,17 @@ function getPaths(gameDir) {
     cache: path.join(app.getPath('userData'), 'cache'),
     logs: path.join(app.getPath('userData'), 'logs'),
   };
+}
+
+async function ensureInstanceDirs(paths) {
+  const play = paths.playDir || paths.gameDir;
+  await Promise.all([
+    fsp.mkdir(play, { recursive: true }),
+    fsp.mkdir(path.join(play, 'mods'), { recursive: true }),
+    fsp.mkdir(path.join(play, 'saves'), { recursive: true }),
+    fsp.mkdir(path.join(play, 'resourcepacks'), { recursive: true }),
+  ]);
+  return play;
 }
 
 async function ensureGameDirs(paths) {
@@ -427,6 +443,7 @@ module.exports = {
   runtimePlatform,
   getPaths,
   ensureGameDirs,
+  ensureInstanceDirs,
   getJavaCandidates,
   chooseJava,
   ensureJavaRuntime,

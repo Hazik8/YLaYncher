@@ -1531,8 +1531,8 @@ function extractNatives(archive, destination, excludePrefixes = []) {
   }
 }
 
-async function listInstalled(gameDir) {
-  const paths = getPaths(gameDir);
+async function listInstalled(gameDir, playDir) {
+  const paths = getPaths(gameDir, playDir);
   const dirs = await fsp.readdir(paths.versions, { withFileTypes: true }).catch(() => []);
   const modsDir = path.join(paths.gameDir, 'mods');
   const mods = (await fsp.readdir(modsDir).catch(() => [])).filter((name) =>
@@ -1611,9 +1611,9 @@ async function deleteVersion(versionId, gameDir) {
   clearMetaCacheFor(versionId);
 }
 
-async function getVersionList(gameDir, force = false) {
+async function getVersionList(gameDir, force = false, playDir) {
   const manifest = await getManifest(force);
-  const installed = await listInstalled(gameDir);
+  const installed = await listInstalled(gameDir, playDir);
   return {
     latest: manifest.latest,
     versions: manifest.versions.map((version) => ({
@@ -1626,8 +1626,8 @@ async function getVersionList(gameDir, force = false) {
   };
 }
 
-async function getInstalledRecord(versionId, gameDir) {
-  const installed = await listInstalled(gameDir);
+async function getInstalledRecord(versionId, gameDir, playDir) {
+  const installed = await listInstalled(gameDir, playDir);
   return installed.find((item) => item.id === versionId) || null;
 }
 

@@ -170,7 +170,7 @@
           },
         });
         form.hidden = true;
-        setMessage(`Аккаунт ${data.id} создан. Откройте письмо и подтвердите почту.`, 'success');
+        setMessage('Аккаунт создан. Откройте письмо и подтвердите почту.', 'success');
         const resend = $('#resend-form');
         if (resend) {
           resend.hidden = false;
@@ -292,7 +292,7 @@
       const values = {
         '#profile-nickname': user.nickname,
         '#profile-email': user.email,
-        '#profile-id': user.id,
+        '#profile-nick-stat': user.nickname,
         '#profile-created': formatDate(user.createdAt),
       };
       Object.entries(values).forEach(([selector, value]) => {
