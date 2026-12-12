@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: write
+  # Нужен шагу «Refresh website», чтобы запустить workflow деплоя сайта.
+  actions: write
 
 jobs:
   windows:
