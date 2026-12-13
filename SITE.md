@@ -120,14 +120,12 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Workflow **Build release** собирает три платформы параллельно:
+Workflow **Build release** на `windows-latest`:
 
-- `windows-latest`: NSIS (`npm run dist:win`) + `latest.yml`;
-- `macos-latest`: DMG для x64 и arm64 (`npm run dist:mac`) + `latest-mac.yml`;
-- `ubuntu-latest`: AppImage и `.deb` (`npm run dist:linux`) + `latest-linux.yml`;
-- отдельная джоба публикует GitHub Release со всеми файлами сразу, затем workflow Pages обновляет сайт.
-
-Сайт сам выбирает подходящий установщик по ОС посетителя (Windows → `.exe`, macOS → `.dmg`, Linux → `.AppImage`/`.deb`).
+- выполнит `npm ci`;
+- соберёт NSIS-установщик (`npm run dist`), включая `latest.yml` для автообновления;
+- создаст GitHub Release и прикрепит `dist/*.exe`, `dist/*.exe.blockmap` и `dist/latest.yml`;
+- после публикации релиза workflow Pages обновит сайт.
 
 ### Вариант Б: вручную
 
@@ -138,14 +136,13 @@ npm.cmd run dist
 ```
 
 2. Откройте **Releases → Draft a new release**.
-3. Укажите тег, например `v1.0.1`, и прикрепите файлы для нужных ОС:
-   Windows — `.exe`, macOS — `.dmg`, Linux — `.AppImage`/`.deb`.
+3. Укажите тег, например `v1.0.1`, и прикрепите файл
+   `dist/Y LaYncher Setup 1.0.1.exe`.
 4. Нажмите **Publish release** — сайт обновится сам.
 
-> Для автообновления прикрепляйте `latest.yml` (Windows), `latest-mac.yml`
-> (macOS), `latest-linux.yml` (Linux) и `*.blockmap`. Без них обновление для
-> соответствующей ОС не сработает. Сайт эти файлы игнорирует и показывает только
-> установщики; архивы с исходниками прикреплять не нужно.
+> К релизу обязательно прикрепляйте `latest.yml` и `*.exe.blockmap` — без них не
+> работает автообновление установленного лаунчера. Сайт эти файлы специально
+> игнорирует и показывает только установщики. Архивы с исходниками прикреплять не нужно.
 
 ## Альтернативные бесплатные хостинги
 
