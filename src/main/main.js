@@ -21,6 +21,7 @@ const {
 } = require('./lib/system');
 const updater = require('./lib/updater');
 const bedrock = require('./lib/bedrock');
+const skinLibrary = require('./lib/skins');
 const {
   installVersion,
   getVersionList,
@@ -867,6 +868,36 @@ function registerIpc() {
         code: error?.code || 'MODPACK_INSTALL_FAILED',
         error: error?.message || 'Не удалось установить сборку',
       };
+    }
+  });
+
+  ipcMain.handle('skins:list', async () => skinLibrary.list());
+  ipcMain.handle('skins:add', async (_event, payload = {}) => {
+    try {
+      return { ok: true, skin: await skinLibrary.add(payload) };
+    } catch (error) {
+      return { ok: false, code: error.code || 'SKIN_ADD_FAILED', error: error.message };
+    }
+  });
+  ipcMain.handle('skins:update', async (_event, { id, patch } = {}) => {
+    try {
+      return { ok: true, skin: await skinLibrary.update(id, patch || {}) };
+    } catch (error) {
+      return { ok: false, code: error.code || 'SKIN_UPDATE_FAILED', error: error.message };
+    }
+  });
+  ipcMain.handle('skins:active', async (_event, { id } = {}) => {
+    try {
+      return { ok: true, ...(await skinLibrary.setActive(id || null)) };
+    } catch (error) {
+      return { ok: false, code: error.code || 'SKIN_ACTIVE_FAILED', error: error.message };
+    }
+  });
+  ipcMain.handle('skins:remove', async (_event, { id } = {}) => {
+    try {
+      return { ok: true, ...(await skinLibrary.remove(id)) };
+    } catch (error) {
+      return { ok: false, code: error.code || 'SKIN_REMOVE_FAILED', error: error.message };
     }
   });
 

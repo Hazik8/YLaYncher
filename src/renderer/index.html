@@ -574,106 +574,52 @@
 
         <!-- ================= SKINS ================= -->
         <section class="page" data-page="skins">
-          <div class="page-head">
-            <div>
-              <p class="eyebrow"><span class="live-dot violet"></span> Внешний вид</p>
-              <h1 class="page-title">Редактор скинов</h1>
-              <p class="page-sub">Рисуйте пиксель-арт 64×64, сохраняйте PNG и загружайте скин на лицензионный аккаунт.</p>
+          <div class="skin-lib-head">
+            <div class="skin-lib-title">
+              <span class="skin-lib-icon"><svg><use href="#i-user"/></svg></span>
+              <div>
+                <h1>Скины</h1>
+                <p>Ваши скины и коллекция: добавьте PNG, храните скины и надевайте их на аккаунт.</p>
+              </div>
             </div>
-            <div class="head-actions">
-              <button class="btn btn-ghost" id="skin-reset">Сбросить</button>
+            <div class="segmented skin-lib-tabs" id="skin-lib-tabs" role="tablist" aria-label="Разделы скинов">
+              <button class="active" data-skin-tab="favorites" role="tab" aria-selected="true">Избранное</button>
+              <button data-skin-tab="library" role="tab" aria-selected="false">Библиотека</button>
             </div>
           </div>
 
-          <div class="skins-layout">
-            <div class="skins-editor-card">
-              <div class="skins-canvas-wrap">
-                <canvas id="skin-canvas" width="64" height="64"></canvas>
+          <div class="skin-lib-layout">
+            <aside class="skin-lib-account" id="skin-lib-account">
+              <div class="skin-account-top">
+                <span class="skin-account-avatar"><img id="skin-account-mini" alt="" /></span>
+                <span class="skin-account-meta">
+                  <strong id="skin-account-name">Аккаунт</strong>
+                  <small id="skin-account-type">Добавьте Microsoft-аккаунт</small>
+                </span>
+                <svg class="skin-account-chevron"><use href="#i-chevron"/></svg>
               </div>
-              <div class="skins-tools">
-                <div class="skins-tool-row">
-                  <button class="btn btn-ghost btn-sm active" data-skin-tool="brush">Кисть</button>
-                  <button class="btn btn-ghost btn-sm" data-skin-tool="eraser">Ластик</button>
-                  <button class="btn btn-ghost btn-sm" data-skin-tool="fill">Заливка</button>
-                  <button class="btn btn-ghost btn-sm" data-skin-tool="picker">Пипетка</button>
-                </div>
-                <div class="skins-tool-row">
-                  <label class="skins-color">
-                    <span>Цвет</span>
-                    <input type="color" id="skin-color" value="#c9a07a" />
-                  </label>
-                  <label class="skins-zoom">
-                    <span>Масштаб</span>
-                    <input type="range" id="skin-zoom" min="4" max="12" value="6" />
-                  </label>
-                  <label class="switch-row compact">
-                    <span><strong>Сетка</strong></span>
-                    <input type="checkbox" id="skin-grid" checked />
-                    <span class="switch"></span>
-                  </label>
-                </div>
-                <div class="skins-tool-row">
-                  <button class="btn btn-ghost btn-sm" id="skin-template-steve">Шаблон Steve</button>
-                  <button class="btn btn-ghost btn-sm" id="skin-template-alex">Шаблон Alex</button>
-                  <button class="btn btn-ghost btn-sm" id="skin-open">Открыть PNG</button>
-                  <input type="file" id="skin-file" accept="image/png,image/*" hidden />
-                </div>
+              <div class="skin-account-figure">
+                <img id="skin-account-figure" alt="Текущий скин" />
+                <span class="skin-account-badge" id="skin-account-badge">Нет скина</span>
               </div>
-            </div>
-
-            <aside class="skins-side">
-              <section class="settings-card">
-                <div class="card-head">
-                  <h3><svg><use href="#i-user"/></svg> Модель</h3>
-                </div>
-                <label class="field">
-                  <label class="field-label" for="skin-model">Тип скина</label>
-                  <select id="skin-model">
-                    <option value="classic">Classic (Steve)</option>
-                    <option value="slim">Slim (Alex)</option>
-                  </select>
-                </label>
-                <p class="hint">Slim использует узкие рукава.</p>
-              </section>
-
-              <section class="settings-card">
-                <div class="card-head">
-                  <h3><svg><use href="#i-cube"/></svg> 3D-просмотр</h3>
-                </div>
-                <div class="skin-preview-3d" id="skin-preview-3d">
-                  <div class="skin-model3d" id="skin-model3d"></div>
-                </div>
-                <p class="hint">Предпросмотр обновляется при рисовании.</p>
-              </section>
-
-              <section class="settings-card">
-                <div class="card-head">
-                  <h3><svg><use href="#i-sparkles"/></svg> Действия</h3>
-                </div>
-                <div class="row-gap">
-                  <button class="btn btn-ghost btn-sm" id="skin-undo">Отменить</button>
-                  <button class="btn btn-ghost btn-sm" id="skin-redo">Повторить</button>
-                </div>
-                <div class="row-gap">
-                  <button class="btn btn-primary btn-sm" id="skin-save">Скачать PNG</button>
-                  <button class="btn btn-primary btn-sm" id="skin-load-current">Загрузить текущий</button>
-                </div>
-                <button class="btn btn-primary" id="skin-upload">Загрузить на аккаунт</button>
-                <p class="hint" id="skin-status">Выберите лицензионный аккаунт, чтобы загрузить скин.</p>
-              </section>
-
-              <section class="settings-card">
-                <div class="card-head">
-                  <h3><svg><use href="#i-mod"/></svg> Подсказки</h3>
-                </div>
-                <ul class="mods-tips">
-                  <li>Скин должен быть PNG размером 64×64 (или 64×32).</li>
-                  <li>Кисть рисует, ластик делает пиксели прозрачными.</li>
-                  <li>Заливка заполняет связанные пиксели того же цвета.</li>
-                  <li>Загрузка на аккаунт использует официальный API Minecraft.</li>
-                </ul>
-              </section>
+              <div class="skin-account-actions">
+                <button class="btn btn-primary btn-sm" id="skin-lib-wear">Надеть</button>
+                <button class="icon-btn tiny" id="skin-lib-rename" title="Переименовать"><svg><use href="#i-terminal"/></svg></button>
+                <button class="icon-btn tiny" id="skin-lib-reload" title="Обновить скин аккаунта"><svg><use href="#i-refresh"/></svg></button>
+              </div>
+              <p class="hint" id="skin-lib-status">Выберите скин в коллекции, затем нажмите «Надет».</p>
             </aside>
+
+            <div class="skin-lib-main">
+              <div class="skin-lib-count" id="skin-lib-count">0 скинов</div>
+              <div class="skin-lib-grid" id="skin-lib-grid"></div>
+              <input type="file" id="skin-lib-file" accept="image/png" hidden />
+            </div>
+          </div>
+
+          <div class="skin-lib-tip">
+            <svg><use href="#i-sparkles"/></svg>
+            <p>Перетащите PNG-файл в область ниже или нажмите «Добавить скин». Поддерживаются размеры 64×64 и 64×32; скины хранятся локально и не отправляются никуда, кроме официального API Minecraft при надевании.</p>
           </div>
         </section>
 

@@ -49,6 +49,11 @@ contextBridge.exposeInMainWorld('api', {
 
   skinsCurrent: () => ipcRenderer.invoke('skins:current'),
   skinsUpload: (payload) => ipcRenderer.invoke('skins:upload', payload),
+  skinsList: () => ipcRenderer.invoke('skins:list'),
+  skinsAdd: (payload) => ipcRenderer.invoke('skins:add', payload),
+  skinsUpdate: (payload) => ipcRenderer.invoke('skins:update', payload),
+  skinsSetActive: (payload) => ipcRenderer.invoke('skins:active', payload),
+  skinsRemove: (payload) => ipcRenderer.invoke('skins:remove', payload),
 
   launch: (versionId) => ipcRenderer.invoke('game:launch', { versionId }),
   stopGame: () => ipcRenderer.invoke('game:stop'),

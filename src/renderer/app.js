@@ -45,19 +45,11 @@ const state = {
   installedMods: [],
   curseforgeKeySet: false,
   modsKeyEditing: false,
-  skinTool: 'brush',
-  skinColor: '#c9a07a',
-  skinZoom: 6,
-  skinGrid: true,
-  skinModel: 'classic',
-  skinHistory: [],
-  skinHistoryIndex: -1,
-  skinDrawing: false,
-  skinLastPixel: null,
-  skinRotX: -18,
-  skinRotY: 32,
-  skinRotating: false,
-  skinRotStart: null,
+  skins: [],
+  skinsCount: 0,
+  skinSelectedId: null,
+  skinTab: 'favorites',
+  skinCurrent: null,
   instanceDetails: {},
   updateStatus: null,
   updateManualCheck: false,
@@ -1958,525 +1950,304 @@ function confirmDelete(versionId) {
   });
 }
 
-/* ------------------------------------------------------------------ skin editor */
+/* ------------------------------------------------------------------ skins library */
+const skinPreviewCache = new Map();
+let skinRenderToken = 0;
 
-function skinCanvas() {
-  return $('#skin-canvas');
-}
-
-function skinCtx() {
-  const canvas = skinCanvas();
-  return canvas ? canvas.getContext('2d') : null;
-}
-
-function skinPushHistory() {
-  const canvas = skinCanvas();
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  state.skinHistory = state.skinHistory.slice(0, state.skinHistoryIndex + 1);
-  state.skinHistory.push(snapshot);
-  if (state.skinHistory.length > 60) {
-    state.skinHistory.shift();
-  }
-  state.skinHistoryIndex = state.skinHistory.length - 1;
-  updateSkin3DTexture();
-}
-
-function skinUndo() {
-  if (state.skinHistoryIndex <= 0) return;
-  state.skinHistoryIndex -= 1;
-  const ctx = skinCtx();
-  ctx.putImageData(state.skinHistory[state.skinHistoryIndex], 0, 0);
-  updateSkin3DTexture();
-}
-
-function skinRedo() {
-  if (state.skinHistoryIndex >= state.skinHistory.length - 1) return;
-  state.skinHistoryIndex += 1;
-  const ctx = skinCtx();
-  ctx.putImageData(state.skinHistory[state.skinHistoryIndex], 0, 0);
-  updateSkin3DTexture();
-}
-
-function skinPixelFromEvent(event) {
-  const canvas = skinCanvas();
-  if (!canvas) return null;
-  const rect = canvas.getBoundingClientRect();
-  const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width);
-  const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height);
-  if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return null;
-  return { x, y };
-}
-
-function skinPaintPixel(x, y, color, erase = false) {
-  const ctx = skinCtx();
-  if (!ctx) return;
-  if (erase) {
-    ctx.clearRect(x, y, 1, 1);
-  } else {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, 1, 1);
-  }
-}
-
-function skinFloodFill(startX, startY, replacementColor, erase = false) {
-  const canvas = skinCanvas();
-  const ctx = skinCtx();
-  if (!canvas || !ctx) return;
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data = imageData.data;
-  const width = canvas.width;
-  const height = canvas.height;
-  const startIndex = (startY * width + startX) * 4;
-  const target = [data[startIndex], data[startIndex + 1], data[startIndex + 2], data[startIndex + 3]];
-
-  function matches(index) {
-    return (
-      data[index] === target[0] &&
-      data[index + 1] === target[1] &&
-      data[index + 2] === target[2] &&
-      data[index + 3] === target[3]
-    );
-  }
-
-  const replacement = erase
-    ? [0, 0, 0, 0]
-    : hexToRgba(state.skinColor);
-  if (target.every((value, index) => value === replacement[index])) return;
-
-  const stack = [[startX, startY]];
-  while (stack.length) {
-    const [x, y] = stack.pop();
-    if (x < 0 || y < 0 || x >= width || y >= height) continue;
-    const index = (y * width + x) * 4;
-    if (!matches(index)) continue;
-    data[index] = replacement[0];
-    data[index + 1] = replacement[1];
-    data[index + 2] = replacement[2];
-    data[index + 3] = replacement[3];
-    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-  }
-  ctx.putImageData(imageData, 0, 0);
-}
-
-function hexToRgba(hex) {
-  const value = String(hex || '#000000').replace('#', '');
-  const full = value.length === 3 ? value.split('').map((char) => char + char).join('') : value;
-  const num = parseInt(full, 16);
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255, 255];
-}
-
-function skinDrawTemplate(model) {
-  const canvas = skinCanvas();
-  const ctx = skinCtx();
-  if (!canvas || !ctx) return;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const skin = model === 'slim' ? '#c9a07a' : '#c9a07a';
-  const shirt = model === 'slim' ? '#3f7f4c' : '#2f5f9f';
-  const pants = '#3a3a3a';
-  const shoes = '#2b2b2b';
-
-  // head front
-  ctx.fillStyle = skin;
-  ctx.fillRect(8, 8, 8, 8);
-  // body
-  ctx.fillStyle = shirt;
-  ctx.fillRect(20, 20, 8, 12);
-  const armWidth = model === 'slim' ? 3 : 4;
-  // Front faces in the Minecraft skin atlas: right arm, left arm, right leg, left leg.
-  ctx.fillRect(44, 20, armWidth, 12);
-  ctx.fillRect(36, 52, armWidth, 12);
-  ctx.fillStyle = pants;
-  ctx.fillRect(4, 20, 4, 12);
-  ctx.fillRect(20, 52, 4, 12);
-  // Shoes and shirt hem on the visible front faces.
-  ctx.fillStyle = shoes;
-  ctx.fillRect(4, 30, 4, 2);
-  ctx.fillRect(20, 62, 4, 2);
-  ctx.fillRect(20, 30, 8, 2);
-  ctx.fillRect(36, 62, armWidth, 2);
-  ctx.fillRect(44, 30, armWidth, 2);
-
-  // simple face
-  ctx.fillStyle = '#2b2b2b';
-  ctx.fillRect(10, 11, 1, 1);
-  ctx.fillRect(13, 11, 1, 1);
-  ctx.fillRect(10, 14, 4, 1);
-  skinPushHistory();
-  updateSkinCanvasDisplay();
-  buildSkin3D();
-}
-
-function updateSkinCanvasDisplay() {
-  const canvas = skinCanvas();
-  if (!canvas) return;
-  canvas.style.width = `${64 * state.skinZoom}px`;
-  canvas.style.height = `${64 * state.skinZoom}px`;
-  canvas.style.imageRendering = 'pixelated';
-  const grid = $('#skin-grid');
-  // grid overlay handled by CSS background? We'll toggle class
-  canvas.classList.toggle('show-grid', Boolean(state.skinGrid));
-}
-
-function skinSetTool(tool) {
-  state.skinTool = tool;
-  $$('.skins-tool-row [data-skin-tool]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.skinTool === tool);
+function skinPreviewDataUrl(id, dataUrl, variant = 'classic') {
+  const key = `${id || ''}:${variant}:${dataUrl.length}`;
+  if (skinPreviewCache.has(key)) return Promise.resolve(skinPreviewCache.get(key));
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 32;
+        canvas.height = 48;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const slim = variant === 'slim';
+        const armWidth = slim ? 3 : 4;
+        // Собираем вид спереди из атласа скина 64×64.
+        ctx.drawImage(img, 8, 8, 8, 8, 12, 0, 8, 8); // голова
+        ctx.drawImage(img, 20, 20, 8, 12, 12, 8, 8, 12); // тело
+        ctx.drawImage(img, 44, 20, armWidth, 12, 20, 8, armWidth, 12); // правая рука
+        ctx.drawImage(img, 36, 52, armWidth, 12, 8, 8, armWidth, 12); // левая рука
+        ctx.drawImage(img, 4, 20, 4, 12, 12, 20, 4, 12); // правая нога
+        ctx.drawImage(img, 20, 52, 4, 12, 16, 20, 4, 12); // левая нога
+        const out = canvas.toDataURL('image/png');
+        skinPreviewCache.set(key, out);
+        resolve(out);
+      } catch {
+        resolve('');
+      }
+    };
+    img.onerror = () => resolve('');
+    img.src = dataUrl;
   });
 }
 
-function initSkinEditor() {
-  const canvas = skinCanvas();
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  state.skinHistory = [];
-  state.skinHistoryIndex = -1;
-  state.skinTool = state.skinTool || 'brush';
-  state.skinColor = state.skinColor || '#c9a07a';
-  state.skinZoom = state.skinZoom || 6;
-  state.skinGrid = state.skinGrid !== false;
-  state.skinModel = state.skinModel || 'classic';
-
-  const colorInput = $('#skin-color');
-  if (colorInput) colorInput.value = state.skinColor;
-  const zoomInput = $('#skin-zoom');
-  if (zoomInput) zoomInput.value = state.skinZoom;
-  const gridInput = $('#skin-grid');
-  if (gridInput) gridInput.checked = state.skinGrid;
-  const modelSelect = $('#skin-model');
-  if (modelSelect) modelSelect.value = state.skinModel;
-
-  skinSetTool(state.skinTool);
-  skinPushHistory();
-  updateSkinCanvasDisplay();
-  buildSkin3D();
-  updateSkinStatus();
+function skinCountLabel(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const word = mod10 === 1 && mod100 !== 11 ? 'скин' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'скина' : 'скинов';
+  return `${count} ${word}`;
 }
 
-function updateSkinStatus(message) {
-  const element = $('#skin-status');
-  if (element) element.textContent = message || (getAccount()?.type === 'microsoft'
-    ? 'Лицензионный аккаунт готов к загрузке скина.'
-    : 'Выберите лицензионный аккаунт, чтобы загрузить скин.');
+function getSelectedSkin() {
+  return state.skins.find((skin) => skin.id === state.skinSelectedId) || null;
 }
 
-function skinLoadImage(dataUrl) {
-  const canvas = skinCanvas();
-  const ctx = skinCtx();
-  if (!canvas || !ctx) return;
-  const image = new Image();
-  image.onload = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    skinPushHistory();
-    updateSkinCanvasDisplay();
-  };
-  image.src = dataUrl;
-}
-
-async function skinLoadCurrent() {
-  try {
-    const result = await api.skinsCurrent();
-    if (!result?.ok) throw new Error(result?.error || 'Не удалось получить скин');
-    if (result.dataUrl) {
-      skinLoadImage(result.dataUrl);
-      if (result.variant) {
-        state.skinModel = result.variant;
-        const select = $('#skin-model');
-        if (select) select.value = state.skinModel;
-        buildSkin3D();
-      }
-      toast('Текущий скин загружен', '');
-    } else {
-      toast('У аккаунта нет скина', '', 'info');
-    }
-  } catch (error) {
-    toast('Не удалось загрузить скин', error?.message || 'Ошибка', 'error');
-  }
-}
-
-async function skinUpload() {
-  const canvas = skinCanvas();
-  if (!canvas) return;
+async function renderSkinLibrary() {
+  const token = ++skinRenderToken;
+  const grid = $('#skin-lib-grid');
+  if (!grid) return;
   const account = getAccount();
-  if (!account || account.type !== 'microsoft') {
-    toast('Нужен лицензионный аккаунт', 'Войдите через Microsoft, чтобы загрузить скин.', 'error');
-    return;
+  const favorites = state.skins.filter((skin) => skin.favorite);
+  const visible = state.skinTab === 'favorites' ? favorites : state.skins;
+
+  const count = $('#skin-lib-count');
+  if (count) {
+    count.textContent =
+      state.skinTab === 'favorites'
+        ? `${skinCountLabel(favorites.length)} в избранном · всего ${skinCountLabel(state.skins.length)}`
+        : skinCountLabel(state.skins.length);
   }
-  const dataUrl = canvas.toDataURL('image/png');
-  const variant = $('#skin-model')?.value || state.skinModel || 'classic';
-  state.skinModel = variant;
+  $$('#skin-lib-tabs button').forEach((button) => {
+    const active = button.dataset.skinTab === state.skinTab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  const previews = new Map();
+  for (const skin of visible) {
+    previews.set(skin.id, await skinPreviewDataUrl(skin.id, skin.dataUrl, skin.variant));
+    if (token !== skinRenderToken) return;
+  }
+
+  const addCard = `
+    <button class="skin-card skin-card-add" data-skin-add="1" type="button">
+      <span class="skin-card-figure">
+        <span class="skin-card-add-icon"><svg><use href="#i-plus"/></svg></span>
+      </span>
+      <strong>Добавить скин</strong>
+      <small>Перетащите PNG</small>
+    </button>`;
+
+  const cards = visible
+    .map((skin) => {
+      const preview = previews.get(skin.id) || '';
+      return `
+      <article class="skin-card ${skin.id === state.skinSelectedId ? 'selected' : ''} ${skin.active ? 'active' : ''}" data-skin-id="${escapeHtml(skin.id)}">
+        ${skin.active ? '<span class="skin-card-ribbon">Активен</span>' : ''}
+        <span class="skin-card-figure">
+          ${preview ? `<img src="${preview}" alt="${escapeHtml(skin.name)}" />` : '<svg><use href="#i-user"/></svg>'}
+        </span>
+        <span class="skin-card-name" title="${escapeHtml(skin.name)}">${escapeHtml(skin.name)}</span>
+        <span class="skin-card-actions">
+          <button type="button" data-skin-action="wear" title="Надеть на аккаунт">Надеть</button>
+          <button type="button" data-skin-action="favorite" class="${skin.favorite ? 'is-fav' : ''}" title="В избранное">${skin.favorite ? '★' : '☆'}</button>
+          <button type="button" data-skin-action="rename" title="Переименовать">✎</button>
+          <button type="button" data-skin-action="delete" class="danger" title="Удалить">×</button>
+        </span>
+      </article>`;
+    })
+    .join('');
+
+  grid.innerHTML =
+    addCard +
+    (visible.length
+      ? cards
+      : `<div class="installed-empty" style="grid-column:1/-1">${
+          state.skinTab === 'favorites' && state.skins.length
+            ? 'В избранном пока пусто. Отметьте скины звёздочкой в «Библиотеке».'
+            : 'Скинов пока нет. Добавьте PNG-файл 64×64 или 64×32.'
+        }</div>`);
+
+  const name = $('#skin-account-name');
+  const type = $('#skin-account-type');
+  if (name) name.textContent = account?.name || 'Аккаунт';
+  if (type) type.textContent = account ? (account.type === 'microsoft' ? 'Microsoft' : 'Офлайн') : 'Добавьте Microsoft-аккаунт';
+  const mini = $('#skin-account-mini');
+  if (mini) {
+    if (account?.name) setAvatar(mini, null, account.name);
+    else mini.removeAttribute('src');
+  }
+  const figure = $('#skin-account-figure');
+  const badge = $('#skin-account-badge');
+  const currentData = state.skinCurrent?.dataUrl;
+  if (figure) {
+    if (currentData) {
+      figure.src = await skinPreviewDataUrl('current', currentData, state.skinCurrent?.variant || 'classic');
+    } else if (account?.name) {
+      figure.src = `https://mc-heads.net/body/${encodeURIComponent(account.name)}/128`;
+    } else {
+      figure.removeAttribute('src');
+    }
+  }
+  if (badge) {
+    const active = state.skins.find((skin) => skin.active) || getSelectedSkin();
+    badge.textContent = active ? active.name : currentData ? 'Скин аккаунта' : 'Нет скина';
+  }
+  const status = $('#skin-lib-status');
+  if (status) {
+    status.textContent = account?.type === 'microsoft'
+      ? 'Надевание скина использует официальный API Minecraft — пароль не нужен.'
+      : 'Чтобы надеть скин на аккаунт, подключите Microsoft-аккаунт.';
+  }
+}
+
+async function loadSkinLibrary({ reloadCurrent = false } = {}) {
   try {
-    const result = await api.skinsUpload({ pngDataUrl: dataUrl, variant });
-    if (!result?.ok) throw new Error(result?.error || 'Не удалось загрузить скин');
-    toast('Скин загружен', 'Изменения применятся после перезапуска игры.');
-    updateSkinStatus('Скин успешно загружен на аккаунт.');
-  } catch (error) {
-    toast('Не удалось загрузить скин', error?.message || 'Ошибка', 'error');
+    const result = await api.skinsList();
+    state.skins = Array.isArray(result?.skins) ? result.skins : [];
+    const currentSelected = state.skins.find((skin) => skin.id === state.skinSelectedId);
+    const active = state.skins.find((skin) => skin.active);
+    if (!currentSelected) state.skinSelectedId = active?.id || state.skins[0]?.id || null;
+  } catch {
+    state.skins = [];
   }
-}
-
-function skinSavePng() {
-  const canvas = skinCanvas();
-  if (!canvas) return;
-  const link = document.createElement('a');
-  link.href = canvas.toDataURL('image/png');
-  link.download = 'skin.png';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
-function buildSkin3D() {
-  const container = $('#skin-model3d');
-  if (!container) return;
-  const S = 6;
-  const region = (x, y, w, h) => ({ x, y, w, h });
-
-  const headTex = {
-    front: region(8, 8, 8, 8),
-    back: region(24, 8, 8, 8),
-    right: region(0, 8, 8, 8),
-    left: region(16, 8, 8, 8),
-    top: region(8, 0, 8, 8),
-    bottom: region(16, 0, 8, 8),
-  };
-  const bodyTex = {
-    front: region(20, 20, 8, 12),
-    back: region(32, 20, 8, 12),
-    right: region(16, 20, 4, 12),
-    left: region(28, 20, 4, 12),
-    top: region(20, 16, 8, 4),
-    bottom: region(28, 16, 8, 4),
-  };
-  const armTex = {
-    front: region(44, 20, 4, 12),
-    back: region(52, 20, 4, 12),
-    right: region(40, 20, 4, 12),
-    left: region(48, 20, 4, 12),
-    top: region(44, 16, 4, 4),
-    bottom: region(48, 16, 4, 4),
-  };
-  const leftSleeveTex = {
-    front: region(36, 52, 4, 12),
-    back: region(52, 52, 4, 12),
-    right: region(32, 52, 4, 12),
-    left: region(40, 52, 4, 12),
-    top: region(36, 48, 4, 4),
-    bottom: region(40, 48, 4, 4),
-  };
-  const rightLegTex = {
-    front: region(4, 20, 4, 12),
-    back: region(12, 20, 4, 12),
-    right: region(0, 20, 4, 12),
-    left: region(8, 20, 4, 12),
-    top: region(4, 16, 4, 4),
-    bottom: region(8, 16, 4, 4),
-  };
-  const leftLegTex = {
-    front: region(20, 52, 4, 12),
-    back: region(28, 52, 4, 12),
-    right: region(16, 52, 4, 12),
-    left: region(24, 52, 4, 12),
-    top: region(20, 48, 4, 4),
-    bottom: region(24, 48, 4, 4),
-  };
-
-  function cube(pos, dims, tex) {
-    const [w, h, d] = dims;
-    const faces = [
-      { key: 'front', transform: `translateZ(${(d * S) / 2}px)`, w: tex.front.w, hh: tex.front.h, t: tex.front },
-      { key: 'back', transform: `rotateY(180deg) translateZ(${(d * S) / 2}px)`, w: tex.back.w, hh: tex.back.h, t: tex.back },
-      { key: 'right', transform: `rotateY(90deg) translateZ(${(w * S) / 2}px)`, w: tex.right.w, hh: tex.right.h, t: tex.right },
-      { key: 'left', transform: `rotateY(-90deg) translateZ(${(w * S) / 2}px)`, w: tex.left.w, hh: tex.left.h, t: tex.left },
-      { key: 'top', transform: `rotateX(90deg) translateZ(${(h * S) / 2}px)`, w: tex.top.w, hh: tex.top.h, t: tex.top },
-      { key: 'bottom', transform: `rotateX(-90deg) translateZ(${(h * S) / 2}px)`, w: tex.bottom.w, hh: tex.bottom.h, t: tex.bottom },
-    ];
-    const faceDivs = faces
-      .map(
-        (face) =>
-          `<div class="skin-face" style="width:${face.w * S}px;height:${face.hh * S}px;margin-top:-${(face.hh * S) / 2}px;margin-left:-${(face.w * S) / 2}px;transform:${face.transform};background-size:${64 * S}px ${64 * S}px;background-position:-${face.t.x * S}px -${face.t.y * S}px;"></div>`,
-      )
-      .join('');
-    return `<div class="skin-part" style="transform:translate3d(${pos[0] * S}px,${pos[1] * S}px,${pos[2] * S}px)">${faceDivs}</div>`;
+  if (reloadCurrent || state.skinCurrent === null) {
+    try {
+      const current = await api.skinsCurrent();
+      state.skinCurrent = current?.ok && current.dataUrl ? current : null;
+    } catch {
+      state.skinCurrent = null;
+    }
   }
-
-  const slim = state.skinModel === 'slim';
-  const armWidth = slim ? 3 : 4;
-  const rightArmTex = slim
-    ? { ...armTex, front: region(44, 20, 3, 12), back: region(49, 20, 3, 12), top: region(44, 16, 3, 4), bottom: region(48, 16, 3, 4) }
-    : armTex;
-  const leftArmTex = slim
-    ? { ...leftSleeveTex, front: region(36, 52, 3, 12), back: region(45, 52, 3, 12), top: region(36, 48, 3, 4), bottom: region(40, 48, 3, 4) }
-    : leftSleeveTex;
-  const parts = [
-    cube([0, -10, 0], [8, 8, 8], headTex),
-    cube([0, 0, 0], [8, 12, 4], bodyTex),
-    cube([-4 - armWidth / 2, 0, 0], [armWidth, 12, 4], leftArmTex),
-    cube([4 + armWidth / 2, 0, 0], [armWidth, 12, 4], rightArmTex),
-    cube([-2, 12, 0], [4, 12, 4], rightLegTex),
-    cube([2, 12, 0], [4, 12, 4], leftLegTex),
-  ];
-  container.innerHTML = parts.join('');
-  container.style.transform = `rotateX(${state.skinRotX}deg) rotateY(${state.skinRotY}deg)`;
-  updateSkin3DTexture();
+  await renderSkinLibrary();
 }
 
-function updateSkin3DTexture() {
-  const canvas = skinCanvas();
-  const preview = $('#skin-preview-3d');
-  if (!canvas || !preview) return;
-  preview.style.setProperty('--skin-texture', `url(${canvas.toDataURL('image/png')})`);
-}
-
-/* ------------------------------------------------------------------ bedrock */
-function renderBedrock() {
-  const stateBed = state.bedrock;
-  const tag = $('#bedrock-status-tag');
-  const text = $('#bedrock-status-text');
-  const detail = $('#bedrock-detail');
-  const downloadBtn = $('#bedrock-download');
-  const installBtn = $('#bedrock-install');
-  const launchBtn = $('#bedrock-launch');
-  const worldsBtn = $('#bedrock-worlds');
-  const navItem = $('#nav-bedrock');
-  const isWindows = state.info?.platform === 'win32';
-
-  if (navItem) navItem.hidden = !isWindows;
-  if (!isWindows) {
-    if (text) text.textContent = 'Bedrock доступен только на Windows 10/11 — этот раздел скрыт.';
+async function addSkinFiles(files) {
+  const list = [...(files || [])].filter((file) => /\.png$/i.test(file.name || ''));
+  if (!list.length) {
+    toast('Нужен PNG-файл', 'Поддерживаются скины 64×64 и 64×32.', 'error');
     return;
   }
-  if (!stateBed) {
-    if (text) text.textContent = 'Проверяем, установлен ли Minecraft Launcher и Bedrock…';
-    return;
+  for (const file of list) {
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
+        reader.readAsDataURL(file);
+      });
+      const name = String(file.name).replace(/\.png$/i, '');
+      const result = await api.skinsAdd({ name, pngDataUrl: dataUrl, variant: 'classic' });
+      if (!result?.ok) throw new Error(result?.error || 'Не удалось добавить скин');
+      state.skinSelectedId = result.skin?.id || state.skinSelectedId;
+      toast('Скин добавлен', name);
+    } catch (error) {
+      toast('Не удалось добавить скин', error.message, 'error', 6000);
+    }
   }
-
-  const installed = Boolean(stateBed.installed);
-  if (tag) {
-    tag.textContent = installed ? 'Установлен' : 'Не установлен';
-    tag.className = `tag ${installed ? 'tag-lime' : 'tag-amber'}`;
-  }
-  if (text) {
-    text.textContent = installed
-      ? 'Minecraft Launcher / Bedrock найден. Можно запустить его отсюда.'
-      : 'Bedrock не найден. Скачайте официальный установщик и установите его — затем войдите в Microsoft-аккаунт внутри Minecraft Launcher и докачайте игру.';
-  }
-  if (detail) {
-    const rows = [
-      ['Текущая версия Bedrock', stateBed.appxVersion || 'не найдена'],
-      ['Minecraft Launcher', stateBed.launcherPath || 'не найден'],
-      ['Официальный MSI', stateBed.installerReady ? 'скачан' : 'не скачан'],
-      ['Папка миров', stateBed.worldsDir || ''],
-    ];
-    detail.innerHTML = rows
-      .map(
-        ([label, value]) =>
-          `<span><span>${escapeHtml(label)}</span><strong class="${value && value !== 'не найден' && value !== 'не найдена' && value !== 'не скачан' ? 'bedrock-ok' : 'bedrock-warn'}">${escapeHtml(value || '—')}</strong></span>`,
-      )
-      .join('');
-  }
-  if (downloadBtn) {
-    downloadBtn.disabled = stateBed.downloading || stateBedBusy;
-    downloadBtn.hidden = false;
-    downloadBtn.textContent = stateBed.installerReady ? 'Скачать установщик заново' : 'Скачать установщик';
-  }
-  if (installBtn) installBtn.hidden = !stateBed.installerReady || installed;
-  if (launchBtn) launchBtn.hidden = !installed;
-  if (worldsBtn) worldsBtn.hidden = !installed;
-  const progress = $('#bedrock-progress');
-  if (progress) progress.hidden = !stateBed.downloading;
-  const fill = $('#bedrock-progress-fill');
-  if (fill) fill.style.width = `${Number(stateBed.progress) || 0}%`;
-  const progressText = $('#bedrock-progress-text');
-  if (progressText) progressText.textContent = stateBed.progressMessage || '';
+  await loadSkinLibrary({ reloadCurrent: false });
 }
 
-async function loadBedrock() {
-  if (state.info?.platform !== 'win32') {
-    renderBedrock();
+async function wearSelectedSkin() {
+  const skin = getSelectedSkin();
+  if (!skin) {
+    toast('Выберите скин', 'Кликните по карточке скина в коллекции.', 'info');
+    return;
+  }
+  if (getAccount()?.type !== 'microsoft') {
+    toast('Нужен Microsoft-аккаунт', 'Подключите лицензионный аккаунт, чтобы надеть скин.', 'error');
     return;
   }
   try {
-    state.bedrock = await api.bedrockStatus();
+    const result = await api.skinsUpload({ pngDataUrl: skin.dataUrl, variant: skin.variant });
+    if (!result?.ok) throw new Error(result?.error || 'Не удалось надеть скин');
+    await api.skinsSetActive({ id: skin.id });
+    state.skinCurrent = {
+      dataUrl: skin.dataUrl,
+      variant: skin.variant,
+    };
+    toast('Скин надет', skin.name);
+    await loadSkinLibrary({ reloadCurrent: false });
   } catch (error) {
-    state.bedrock = { supported: true, installed: false, error: error.message };
-  }
-  renderBedrock();
-}
-
-async function downloadBedrockInstaller() {
-  if (stateBedrockBusy()) return;
-  stateBedrockBusy(true);
-  state.bedrock = { ...(state.bedrock || {}), downloading: true, progress: 0, progressMessage: 'Подготовка…' };
-  renderBedrock();
-  if (getSettings().showConsole) openConsole();
-  addLogLine('[Bedrock] Скачивание официального установщика…', 'launcher');
-  try {
-    const result = await api.bedrockDownload();
-    addLogLine(`[Bedrock] Установщик ${result?.cached ? 'уже был скачан' : 'скачан'}`, 'launcher');
-    toast('Установщик скачан', 'Нажмите «Установить» — понадобится подтверждение Windows.', 'success', 6000);
-  } catch (error) {
-    addLogLine(`[Bedrock] Ошибка: ${error.message}`, 'launcher');
-    toast('Не удалось скачать установщик', error.message, 'error', 7000);
-    openConsole();
-  } finally {
-    stateBedrockBusy(false);
-    await loadBedrock();
+    toast('Не удалось надеть скин', error.message, 'error', 7000);
   }
 }
 
-async function installBedrock() {
-  if (stateBedrockBusy()) return;
+async function removeSkin(id) {
+  const skin = state.skins.find((item) => item.id === id);
+  if (!skin) return;
   openConfirm({
-    title: 'Установить Minecraft Launcher (Bedrock)?',
-    text: 'Будет запущен официальный MSI-установщик Mojang. Windows запросит подтверждение (UAC), а после установки нужно войти в Microsoft-аккаунт и докачать саму игру Bedrock внутри Minecraft Launcher.',
-    confirmLabel: 'Установить',
-    danger: false,
+    title: 'Удалить скин?',
+    text: `Скин <strong>${escapeHtml(skin.name)}</strong> будет удалён из локальной библиотеки. Надетый скин на аккаунте Minecraft останется прежним.`,
+    confirmLabel: 'Удалить',
     onConfirm: async () => {
-      stateBedrockBusy(true);
-      if (getSettings().showConsole) openConsole();
-      addLogLine('[Bedrock] Запуск msiexec…', 'launcher');
-      try {
-        const result = await api.bedrockInstall();
-        if (!result?.ok) throw new Error(result?.error || 'Установщик завершился с ошибкой');
-        addLogLine('[Bedrock] Установка завершена', 'launcher');
-        toast('Minecraft Launcher установлен', 'Войдите в Microsoft-аккаунт и докачайте Bedrock.', 'success', 8000);
-      } catch (error) {
-        addLogLine(`[Bedrock] Ошибка установки: ${error.message}`, 'launcher');
-        toast('Не удалось установить Bedrock', error.message, 'error', 8000);
-        openConsole();
-      } finally {
-        stateBedrockBusy(false);
-        await loadBedrock();
-      }
+      const result = await api.skinsRemove({ id });
+      if (!result?.ok) throw new Error(result?.error || 'Не удалось удалить скин');
+      if (state.skinSelectedId === id) state.skinSelectedId = null;
+      skinPreviewCache.clear();
+      toast('Скин удалён', skin.name);
+      await loadSkinLibrary({ reloadCurrent: false });
     },
   });
 }
 
-async function launchBedrock() {
-  try {
-    const result = await api.bedrockLaunch();
-    if (!result?.ok) throw new Error(result?.error || 'Не удалось запустить Bedrock');
-    addLogLine('[Bedrock] Запуск Minecraft Launcher…', 'launcher');
-    toast('Bedrock запускается', '', 'info', 3000);
-  } catch (error) {
-    toast('Не удалось запустить Bedrock', error.message, 'error', 6000);
+async function toggleSkinFavorite(id) {
+  const skin = state.skins.find((item) => item.id === id);
+  if (!skin) return;
+  const result = await api.skinsUpdate({ id, patch: { favorite: !skin.favorite } }).catch(() => null);
+  if (!result?.ok) {
+    toast('Не удалось обновить скин', result?.error || 'Ошибка', 'error');
+    return;
   }
+  await loadSkinLibrary({ reloadCurrent: false });
 }
 
-function stateBedrockBusy(value) {
-  if (typeof value === 'boolean') {
-    state.bedrockBusy = value;
-    if (state.bedrock) state.bedrock.downloading = value;
-    renderBedrock();
-  }
-  return state.bedrockBusy;
+function renameSkin(id) {
+  const skin = state.skins.find((item) => item.id === id);
+  if (!skin) return;
+  openModal(
+    `<div class="modal-head">
+       <div><h2>Переименовать скин</h2><p>Название хранится только в локальной библиотеке.</p></div>
+       <button class="modal-close"><svg><use href="#i-close"/></svg></button>
+     </div>
+     <div class="modal-body">
+       <div class="input-group">
+         <label for="skin-rename-input">Название</label>
+         <input id="skin-rename-input" type="text" maxlength="40" value="${escapeHtml(skin.name)}" />
+         <p class="error-text" id="skin-rename-error"></p>
+       </div>
+       <div class="modal-actions">
+         <button class="btn btn-ghost" id="skin-rename-cancel">Отмена</button>
+         <button class="btn btn-primary" id="skin-rename-save">Сохранить</button>
+       </div>
+     </div>`,
+    {
+      onMount(root) {
+        const input = $('#skin-rename-input', root);
+        setTimeout(() => {
+          input?.focus();
+          input?.select();
+        }, 40);
+        $('#skin-rename-cancel', root)?.addEventListener('click', closeModal);
+        const save = async () => {
+          const name = String(input?.value || '').trim().slice(0, 40);
+          if (!name) {
+            $('#skin-rename-error', root).textContent = 'Введите название';
+            return;
+          }
+          const result = await api.skinsUpdate({ id, patch: { name } }).catch(() => null);
+          if (!result?.ok) {
+            $('#skin-rename-error', root).textContent = result?.error || 'Ошибка';
+            return;
+          }
+          closeModal();
+          toast('Скин переименован', name);
+          await loadSkinLibrary({ reloadCurrent: false });
+        };
+        $('#skin-rename-save', root)?.addEventListener('click', save);
+        input?.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') save();
+        });
+      },
+    },
+  );
 }
-
 /* ------------------------------------------------------------------ mods page */
 
 function updateModsNavBadge() {
@@ -3349,7 +3120,7 @@ function navigate(page) {
     initModsPage();
   }
   if (page === 'skins') {
-    initSkinEditor();
+    loadSkinLibrary().catch(() => {});
   }
 }
 
@@ -3497,143 +3268,71 @@ function bindEvents() {
   $('#open-fabric').addEventListener('click', () => openLoaderModal('fabric'));
   $('#open-mods-page')?.addEventListener('click', () => navigate('mods'));
 
-  // skin editor
-  $$('.skins-tool-row [data-skin-tool]').forEach((button) => {
-    button.addEventListener('click', () => skinSetTool(button.dataset.skinTool));
-  });
-  $('#skin-color')?.addEventListener('input', (event) => {
-    state.skinColor = event.target.value;
-  });
-  $('#skin-zoom')?.addEventListener('input', (event) => {
-    state.skinZoom = Number(event.target.value) || 6;
-    updateSkinCanvasDisplay();
-  });
-  $('#skin-grid')?.addEventListener('change', (event) => {
-    state.skinGrid = event.target.checked;
-    updateSkinCanvasDisplay();
-  });
-  $('#skin-model')?.addEventListener('change', (event) => {
-    state.skinModel = event.target.value;
-    buildSkin3D();
-  });
-  $('#skin-template-steve')?.addEventListener('click', () => {
-    state.skinModel = 'classic';
-    $('#skin-model').value = 'classic';
-    skinDrawTemplate('classic');
-  });
-  $('#skin-template-alex')?.addEventListener('click', () => {
-    state.skinModel = 'slim';
-    $('#skin-model').value = 'slim';
-    skinDrawTemplate('slim');
-  });
-  $('#skin-open')?.addEventListener('click', () => $('#skin-file')?.click());
-  $('#skin-file')?.addEventListener('change', (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => skinLoadImage(String(reader.result || ''));
-    reader.readAsDataURL(file);
-    event.target.value = '';
-  });
-  $('#skin-undo')?.addEventListener('click', skinUndo);
-  $('#skin-redo')?.addEventListener('click', skinRedo);
-  $('#skin-save')?.addEventListener('click', skinSavePng);
-  $('#skin-load-current')?.addEventListener('click', skinLoadCurrent);
-  $('#skin-upload')?.addEventListener('click', skinUpload);
-  const skinPreview = $('#skin-preview-3d');
-  if (skinPreview) {
-    skinPreview.style.cursor = 'grab';
-    skinPreview.addEventListener('mousedown', (event) => {
-      state.skinRotating = true;
-      state.skinRotStart = { x: event.clientX, y: event.clientY, rx: state.skinRotX, ry: state.skinRotY };
-      skinPreview.style.cursor = 'grabbing';
-    });
-  }
-  window.addEventListener('mousemove', (event) => {
-    if (!state.skinRotating || !state.skinRotStart) return;
-    const dx = event.clientX - state.skinRotStart.x;
-    const dy = event.clientY - state.skinRotStart.y;
-    state.skinRotX = state.skinRotStart.rx - dy * 0.5;
-    state.skinRotY = state.skinRotStart.ry + dx * 0.5;
-    const model = $('#skin-model3d');
-    if (model) model.style.transform = `rotateX(${state.skinRotX}deg) rotateY(${state.skinRotY}deg)`;
-  });
-  window.addEventListener('mouseup', () => {
-    if (state.skinRotating) {
-      state.skinRotating = false;
-      state.skinRotStart = null;
-      if (skinPreview) skinPreview.style.cursor = 'grab';
-    }
-  });
-
-  $('#skin-reset')?.addEventListener('click', () => {
-    const ctx = skinCtx();
-    if (!ctx) return;
-    ctx.clearRect(0, 0, skinCanvas().width, skinCanvas().height);
-    skinPushHistory();
-  });
-
-  const canvas = skinCanvas();
-  if (canvas) {
-    canvas.addEventListener('mousedown', (event) => {
-      state.skinDrawing = true;
-      const pixel = skinPixelFromEvent(event);
-      if (!pixel) return;
-      if (state.skinTool === 'picker') {
-        const ctx = skinCtx();
-        const data = ctx.getImageData(pixel.x, pixel.y, 1, 1).data;
-        if (data[3] === 0) return;
-        const hex = `#${[data[0], data[1], data[2]].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
-        state.skinColor = hex;
-        const colorInput = $('#skin-color');
-        if (colorInput) colorInput.value = hex;
-        return;
-      }
-      skinPushHistory();
-      if (state.skinTool === 'fill') {
-        skinFloodFill(pixel.x, pixel.y, state.skinColor, state.skinTool === 'eraser');
-        state.skinDrawing = false;
-        return;
-      }
-      skinPaintPixel(pixel.x, pixel.y, state.skinColor, state.skinTool === 'eraser');
-      state.skinLastPixel = pixel;
-    });
-    canvas.addEventListener('mousemove', (event) => {
-      if (!state.skinDrawing) return;
-      const pixel = skinPixelFromEvent(event);
-      if (!pixel || (state.skinLastPixel && state.skinLastPixel.x === pixel.x && state.skinLastPixel.y === pixel.y)) return;
-      if (state.skinTool === 'brush' || state.skinTool === 'eraser') {
-        skinPaintPixel(pixel.x, pixel.y, state.skinColor, state.skinTool === 'eraser');
-        state.skinLastPixel = pixel;
-      }
-    });
-    window.addEventListener('mouseup', () => {
-      state.skinDrawing = false;
-      state.skinLastPixel = null;
-      updateSkin3DTexture();
-    });
-  }
-  $('#cancel-install').addEventListener('click', () => handleAction('cancel-install', $('#cancel-install')));
-
-  // version filters/search
-  $('#version-search').addEventListener('input', (event) => {
-    state.search = event.target.value;
-    state.visibleCount = 60;
-    renderVersionsPage();
-  });
-  $$('#version-filter button').forEach((button) =>
+  // skins library
+  $$('#skin-lib-tabs button').forEach((button) =>
     button.addEventListener('click', () => {
-      state.filter = button.dataset.filter;
-      state.visibleCount = 60;
-      $$('#version-filter button').forEach((item) => item.classList.toggle('active', item === button));
-      renderVersionsPage();
+      state.skinTab = button.dataset.skinTab === 'library' ? 'library' : 'favorites';
+      renderSkinLibrary();
     }),
   );
-  $('#load-more').addEventListener('click', () => {
-    state.visibleCount += 80;
-    renderVersionsPage();
+  const skinInput = $('#skin-lib-file');
+  $('#skin-lib-grid')?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-skin-add]')) {
+      skinInput?.click();
+      return;
+    }
+    const card = event.target.closest('[data-skin-id]');
+    if (!card) return;
+    const id = card.dataset.skinId;
+    const action = event.target.closest('[data-skin-action]')?.dataset.skinAction;
+    if (action === 'wear') {
+      state.skinSelectedId = id;
+      renderSkinLibrary();
+      wearSelectedSkin();
+      return;
+    }
+    if (action === 'favorite') {
+      toggleSkinFavorite(id);
+      return;
+    }
+    if (action === 'rename') {
+      renameSkin(id);
+      return;
+    }
+    if (action === 'delete') {
+      removeSkin(id);
+      return;
+    }
+    state.skinSelectedId = id;
+    renderSkinLibrary();
   });
-
+  skinInput?.addEventListener('change', (event) => {
+    addSkinFiles(event.target.files);
+    event.target.value = '';
+  });
+  const skinGrid = $('#skin-lib-grid');
+  if (skinGrid) {
+    skinGrid.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      skinGrid.classList.add('drag-over');
+    });
+    skinGrid.addEventListener('dragleave', () => skinGrid.classList.remove('drag-over'));
+    skinGrid.addEventListener('drop', (event) => {
+      event.preventDefault();
+      skinGrid.classList.remove('drag-over');
+      addSkinFiles(event.dataTransfer?.files);
+    });
+  }
+  $('#skin-lib-wear')?.addEventListener('click', () => wearSelectedSkin());
+  $('#skin-lib-reload')?.addEventListener('click', async () => {
+    await loadSkinLibrary({ reloadCurrent: true });
+    toast('Скин аккаунта обновлён', '', 'info', 2500);
+  });
+  $('#skin-lib-rename')?.addEventListener('click', () => {
+    const skin = getSelectedSkin();
+    if (skin) renameSkin(skin.id);
+    else toast('Выберите скин', 'Кликните по карточке скина.', 'info');
+  });
   // mods page
   $$('#mods-kind button').forEach((button) =>
     button.addEventListener('click', () => setModsKind(button.dataset.modsKind)),
@@ -4110,6 +3809,7 @@ async function boot() {
     loadInstalledMods();
     loadModsStatus();
     loadInstanceDetails();
+    loadSkinLibrary().catch(() => {});
     api
       .updatesStatus()
       .then((status) => {

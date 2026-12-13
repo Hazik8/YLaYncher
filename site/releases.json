@@ -1,7 +1,25 @@
 {
-  "generatedAt": "2026-12-13T15:26:56.042Z",
+  "generatedAt": "2026-12-13T16:30:57.452Z",
   "repo": "Hazik8/YLaYncher",
   "releases": [
+    {
+      "tag": "v1.4.2",
+      "name": "Y LaYncher v1.4.2",
+      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.2",
+      "publishedAt": "2026-12-13T15:28:29Z",
+      "prerelease": false,
+      "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.1...v1.4.2",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.2/Y.LaYncher.Setup.exe",
+          "size": 82652609,
+          "downloads": 1,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 1
+    },
     {
       "tag": "v1.4.1",
       "name": "Y LaYncher v1.4.1",

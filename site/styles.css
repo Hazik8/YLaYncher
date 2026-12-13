@@ -3009,6 +3009,78 @@ summary:focus-visible {
 .lw-skin-figure .leg { top: 29px; width: 5px; height: 16px; background: #475f8c; }
 .lw-skin-figure .leg.l { left: 7px; }
 .lw-skin-figure .leg.r { right: 7px; }
+.lw-skin-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lw-skin-tabs span {
+  padding: 4px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 99px;
+  font-size: 7.5px;
+  color: var(--muted);
+}
+.lw-skin-tabs span.active {
+  border-color: rgba(168, 245, 106, 0.45);
+  background: rgba(168, 245, 106, 0.14);
+  color: var(--lime);
+}
+.lw-skin-badge {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: #07100d;
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lw-skin-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.lw-skin-card {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+.lw-skin-card.add {
+  border-style: dashed;
+  color: var(--lime);
+}
+.lw-skin-card.add svg {
+  width: 14px;
+  height: 14px;
+}
+.lw-skin-card.active {
+  border-color: rgba(168, 245, 106, 0.6);
+  box-shadow: 0 0 0 1px rgba(168, 245, 106, 0.3);
+}
+.lw-skin-card i {
+  display: block;
+  width: 12px;
+  height: 30px;
+  image-rendering: pixelated;
+  background: linear-gradient(180deg, #d7a86a 0 32%, #6fa855 32% 65%, #475f8c 65%);
+}
+.lw-skin-card i.skin-demo-2 {
+  background: linear-gradient(180deg, #e8c07a 0 32%, #b3543f 32% 65%, #2c3138 65%);
+}
+.lw-skin-card i.skin-demo-3 {
+  background: linear-gradient(180deg, #d7a86a 0 32%, #48a39c 32% 65%, #3a3a3a 65%);
+}
 .lw-setting {
   display: flex;
   align-items: center;
