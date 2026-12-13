@@ -550,6 +550,23 @@
     }
   }
 
+  function initAnchorScroll() {
+    // Нативный переход по якорю на длинных страницах идёт слишком медленно и
+    // заголовок может оказаться под шапкой — скроллим сами к началу секции.
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest && event.target.closest('a[href^="#"]');
+      if (!link) return;
+      const id = link.getAttribute('href');
+      if (!id || id === '#') return;
+      const target = document.querySelector(id);
+      if (!target) return;
+      event.preventDefault();
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', id);
+    });
+  }
+
   function initReveal() {
     const targets = $$('.section-head, .feature-card, .shot-card, .step-card, .benefits-panel, .benefit-card, .requirements, .faq, .latest-card, .install-note, .release-head, .cta-card');
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -734,6 +751,7 @@
   function init() {
     setRepoLinks();
     initHeader();
+    initAnchorScroll();
     initReveal();
     initDemo();
     initFaq();
