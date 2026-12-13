@@ -2248,6 +2248,151 @@ function renameSkin(id) {
     },
   );
 }
+/* ------------------------------------------------------------------ bedrock */
+function renderBedrock() {
+  const stateBed = state.bedrock;
+  const tag = $('#bedrock-status-tag');
+  const text = $('#bedrock-status-text');
+  const detail = $('#bedrock-detail');
+  const downloadBtn = $('#bedrock-download');
+  const installBtn = $('#bedrock-install');
+  const launchBtn = $('#bedrock-launch');
+  const worldsBtn = $('#bedrock-worlds');
+  const navItem = $('#nav-bedrock');
+  const isWindows = state.info?.platform === 'win32';
+
+  if (navItem) navItem.hidden = !isWindows;
+  if (!isWindows) {
+    if (text) text.textContent = 'Bedrock ╨┤╨╛╤Б╤В╤Г╨┐╨╡╨╜ ╤В╨╛╨╗╤М╨║╨╛ ╨╜╨░ Windows 10/11 тАФ ╤Н╤В╨╛╤В ╤А╨░╨╖╨┤╨╡╨╗ ╤Б╨║╤А╤Л╤В.';
+    return;
+  }
+  if (!stateBed) {
+    if (text) text.textContent = '╨Я╤А╨╛╨▓╨╡╤А╤П╨╡╨╝, ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨╗╨╕ Minecraft Launcher ╨╕ BedrockтАж';
+    return;
+  }
+
+  const installed = Boolean(stateBed.installed);
+  if (tag) {
+    tag.textContent = installed ? '╨г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜' : '╨Э╨╡ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜';
+    tag.className = `tag ${installed ? 'tag-lime' : 'tag-amber'}`;
+  }
+  if (text) {
+    text.textContent = installed
+      ? 'Minecraft Launcher / Bedrock ╨╜╨░╨╣╨┤╨╡╨╜. ╨Ь╨╛╨╢╨╜╨╛ ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М ╨╡╨│╨╛ ╨╛╤В╤Б╤О╨┤╨░.'
+      : 'Bedrock ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜. ╨б╨║╨░╤З╨░╨╣╤В╨╡ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╕ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╨╡ ╨╡╨│╨╛ тАФ ╨╖╨░╤В╨╡╨╝ ╨▓╨╛╨╣╨┤╨╕╤В╨╡ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨▓╨╜╤Г╤В╤А╨╕ Minecraft Launcher ╨╕ ╨┤╨╛╨║╨░╤З╨░╨╣╤В╨╡ ╨╕╨│╤А╤Г.';
+  }
+  if (detail) {
+    const rows = [
+      ['╨в╨╡╨║╤Г╤Й╨░╤П ╨▓╨╡╤А╤Б╨╕╤П Bedrock', stateBed.appxVersion || '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╨░'],
+      ['Minecraft Launcher', stateBed.launcherPath || '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜'],
+      ['╨Ю╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ MSI', stateBed.installerReady ? '╤Б╨║╨░╤З╨░╨╜' : '╨╜╨╡ ╤Б╨║╨░╤З╨░╨╜'],
+      ['╨Я╨░╨┐╨║╨░ ╨╝╨╕╤А╨╛╨▓', stateBed.worldsDir || ''],
+    ];
+    detail.innerHTML = rows
+      .map(
+        ([label, value]) =>
+          `<span><span>${escapeHtml(label)}</span><strong class="${value && value !== '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜' && value !== '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╨░' && value !== '╨╜╨╡ ╤Б╨║╨░╤З╨░╨╜' ? 'bedrock-ok' : 'bedrock-warn'}">${escapeHtml(value || 'тАФ')}</strong></span>`,
+      )
+      .join('');
+  }
+  if (downloadBtn) {
+    downloadBtn.disabled = stateBed.downloading || stateBedBusy;
+    downloadBtn.hidden = false;
+    downloadBtn.textContent = stateBed.installerReady ? '╨б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╖╨░╨╜╨╛╨▓╨╛' : '╨б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║';
+  }
+  if (installBtn) installBtn.hidden = !stateBed.installerReady || installed;
+  if (launchBtn) launchBtn.hidden = !installed;
+  if (worldsBtn) worldsBtn.hidden = !installed;
+  const progress = $('#bedrock-progress');
+  if (progress) progress.hidden = !stateBed.downloading;
+  const fill = $('#bedrock-progress-fill');
+  if (fill) fill.style.width = `${Number(stateBed.progress) || 0}%`;
+  const progressText = $('#bedrock-progress-text');
+  if (progressText) progressText.textContent = stateBed.progressMessage || '';
+}
+
+async function loadBedrock() {
+  if (state.info?.platform !== 'win32') {
+    renderBedrock();
+    return;
+  }
+  try {
+    state.bedrock = await api.bedrockStatus();
+  } catch (error) {
+    state.bedrock = { supported: true, installed: false, error: error.message };
+  }
+  renderBedrock();
+}
+
+async function downloadBedrockInstaller() {
+  if (stateBedrockBusy()) return;
+  stateBedrockBusy(true);
+  state.bedrock = { ...(state.bedrock || {}), downloading: true, progress: 0, progressMessage: '╨Я╨╛╨┤╨│╨╛╤В╨╛╨▓╨║╨░тАж' };
+  renderBedrock();
+  if (getSettings().showConsole) openConsole();
+  addLogLine('[Bedrock] ╨б╨║╨░╤З╨╕╨▓╨░╨╜╨╕╨╡ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╨╛╨│╨╛ ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║╨░тАж', 'launcher');
+  try {
+    const result = await api.bedrockDownload();
+    addLogLine(`[Bedrock] ╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ${result?.cached ? '╤Г╨╢╨╡ ╨▒╤Л╨╗ ╤Б╨║╨░╤З╨░╨╜' : '╤Б╨║╨░╤З╨░╨╜'}`, 'launcher');
+    toast('╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╤Б╨║╨░╤З╨░╨╜', '╨Э╨░╨╢╨╝╨╕╤В╨╡ ┬л╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М┬╗ тАФ ╨┐╨╛╨╜╨░╨┤╨╛╨▒╨╕╤В╤Б╤П ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╨╡ Windows.', 'success', 6000);
+  } catch (error) {
+    addLogLine(`[Bedrock] ╨Ю╤И╨╕╨▒╨║╨░: ${error.message}`, 'launcher');
+    toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║', error.message, 'error', 7000);
+    openConsole();
+  } finally {
+    stateBedrockBusy(false);
+    await loadBedrock();
+  }
+}
+
+async function installBedrock() {
+  if (stateBedrockBusy()) return;
+  openConfirm({
+    title: '╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М Minecraft Launcher (Bedrock)?',
+    text: '╨С╤Г╨┤╨╡╤В ╨╖╨░╨┐╤Г╤Й╨╡╨╜ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ MSI-╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ Mojang. Windows ╨╖╨░╨┐╤А╨╛╤Б╨╕╤В ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╨╡ (UAC), ╨░ ╨┐╨╛╤Б╨╗╨╡ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ ╨╜╤Г╨╢╨╜╨╛ ╨▓╨╛╨╣╤В╨╕ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨╕ ╨┤╨╛╨║╨░╤З╨░╤В╤М ╤Б╨░╨╝╤Г ╨╕╨│╤А╤Г Bedrock ╨▓╨╜╤Г╤В╤А╨╕ Minecraft Launcher.',
+    confirmLabel: '╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М',
+    danger: false,
+    onConfirm: async () => {
+      stateBedrockBusy(true);
+      if (getSettings().showConsole) openConsole();
+      addLogLine('[Bedrock] ╨Ч╨░╨┐╤Г╤Б╨║ msiexecтАж', 'launcher');
+      try {
+        const result = await api.bedrockInstall();
+        if (!result?.ok) throw new Error(result?.error || '╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╖╨░╨▓╨╡╤А╤И╨╕╨╗╤Б╤П ╤Б ╨╛╤И╨╕╨▒╨║╨╛╨╣');
+        addLogLine('[Bedrock] ╨г╤Б╤В╨░╨╜╨╛╨▓╨║╨░ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨░', 'launcher');
+        toast('Minecraft Launcher ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜', '╨Т╨╛╨╣╨┤╨╕╤В╨╡ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨╕ ╨┤╨╛╨║╨░╤З╨░╨╣╤В╨╡ Bedrock.', 'success', 8000);
+      } catch (error) {
+        addLogLine(`[Bedrock] ╨Ю╤И╨╕╨▒╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕: ${error.message}`, 'launcher');
+        toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М Bedrock', error.message, 'error', 8000);
+        openConsole();
+      } finally {
+        stateBedrockBusy(false);
+        await loadBedrock();
+      }
+    },
+  });
+}
+
+async function launchBedrock() {
+  try {
+    const result = await api.bedrockLaunch();
+    if (!result?.ok) throw new Error(result?.error || '╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М Bedrock');
+    addLogLine('[Bedrock] ╨Ч╨░╨┐╤Г╤Б╨║ Minecraft LauncherтАж', 'launcher');
+    toast('Bedrock ╨╖╨░╨┐╤Г╤Б╨║╨░╨╡╤В╤Б╤П', '', 'info', 3000);
+  } catch (error) {
+    toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М Bedrock', error.message, 'error', 6000);
+  }
+}
+
+function stateBedrockBusy(value) {
+  if (typeof value === 'boolean') {
+    state.bedrockBusy = value;
+    if (state.bedrock) state.bedrock.downloading = value;
+    renderBedrock();
+  }
+  return state.bedrockBusy;
+}
+
 /* ------------------------------------------------------------------ mods page */
 
 function updateModsNavBadge() {
