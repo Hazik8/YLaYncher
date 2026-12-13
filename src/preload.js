@@ -78,6 +78,14 @@ contextBridge.exposeInMainWorld('api', {
   updatesDownload: () => ipcRenderer.invoke('update:download'),
   updatesInstall: () => ipcRenderer.invoke('update:install'),
 
+  // Bedrock Edition (Windows)
+  bedrockStatus: () => ipcRenderer.invoke('bedrock:status'),
+  bedrockDownload: () => ipcRenderer.invoke('bedrock:download'),
+  bedrockInstall: () => ipcRenderer.invoke('bedrock:install'),
+  bedrockLaunch: () => ipcRenderer.invoke('bedrock:launch'),
+  bedrockStore: () => ipcRenderer.invoke('bedrock:store'),
+  bedrockWorlds: () => ipcRenderer.invoke('bedrock:worlds'),
+
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),
@@ -102,4 +110,5 @@ contextBridge.exposeInMainWorld('api', {
   onUpdateError: subscribe('update:error'),
   onUpdateNotAvailable: subscribe('update:not-available'),
   onUpdateChecking: subscribe('update:checking'),
+  onBedrockProgress: subscribe('bedrock:progress'),
 });

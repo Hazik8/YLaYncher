@@ -20,6 +20,7 @@ const {
   openExternal,
 } = require('./lib/system');
 const updater = require('./lib/updater');
+const bedrock = require('./lib/bedrock');
 const {
   installVersion,
   getVersionList,
@@ -333,6 +334,24 @@ function registerIpc() {
   ipcMain.handle('update:check', async () => updater.checkForUpdates());
   ipcMain.handle('update:download', async () => updater.downloadUpdate());
   ipcMain.handle('update:install', () => updater.quitAndInstall());
+
+  /* ------------------------- Bedrock Edition (Windows) ------------------------- */
+
+  ipcMain.handle('bedrock:status', async () => bedrock.detect());
+  ipcMain.handle('bedrock:download', async () =>
+    bedrock.downloadInstaller({
+      onProgress: (progress) => send('bedrock:progress', progress),
+    }),
+  );
+  ipcMain.handle('bedrock:install', async () =>
+    bedrock.installInstaller({ msiPath: (await bedrock.detect()).installerPath }),
+  );
+  ipcMain.handle('bedrock:launch', async () => {
+    const state = await bedrock.detect();
+    return bedrock.launch(state);
+  });
+  ipcMain.handle('bedrock:store', async () => bedrock.openStore());
+  ipcMain.handle('bedrock:worlds', async () => bedrock.openWorlds());
 
   ipcMain.handle('settings:patch', (_event, patch) => {
     const next = { ...patch };

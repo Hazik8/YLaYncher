@@ -62,6 +62,8 @@ const state = {
   updateStatus: null,
   updateManualCheck: false,
   updateBannerDismissed: false,
+  bedrock: null,
+  bedrockBusy: false,
 };
 
 const accountCache = new Map();
@@ -1612,6 +1614,7 @@ function renderAll() {
   renderHome();
   renderVersionsPage();
   renderInstances();
+  renderBedrock();
   renderSettings();
 }
 
@@ -2327,6 +2330,151 @@ function updateSkin3DTexture() {
   const preview = $('#skin-preview-3d');
   if (!canvas || !preview) return;
   preview.style.setProperty('--skin-texture', `url(${canvas.toDataURL('image/png')})`);
+}
+
+/* ------------------------------------------------------------------ bedrock */
+function renderBedrock() {
+  const stateBed = state.bedrock;
+  const tag = $('#bedrock-status-tag');
+  const text = $('#bedrock-status-text');
+  const detail = $('#bedrock-detail');
+  const downloadBtn = $('#bedrock-download');
+  const installBtn = $('#bedrock-install');
+  const launchBtn = $('#bedrock-launch');
+  const worldsBtn = $('#bedrock-worlds');
+  const navItem = $('#nav-bedrock');
+  const isWindows = state.info?.platform === 'win32';
+
+  if (navItem) navItem.hidden = !isWindows;
+  if (!isWindows) {
+    if (text) text.textContent = 'Bedrock доступен только на Windows 10/11 — этот раздел скрыт.';
+    return;
+  }
+  if (!stateBed) {
+    if (text) text.textContent = 'Проверяем, установлен ли Minecraft Launcher и Bedrock…';
+    return;
+  }
+
+  const installed = Boolean(stateBed.installed);
+  if (tag) {
+    tag.textContent = installed ? 'Установлен' : 'Не установлен';
+    tag.className = `tag ${installed ? 'tag-lime' : 'tag-amber'}`;
+  }
+  if (text) {
+    text.textContent = installed
+      ? 'Minecraft Launcher / Bedrock найден. Можно запустить его отсюда.'
+      : 'Bedrock не найден. Скачайте официальный установщик и установите его — затем войдите в Microsoft-аккаунт внутри Minecraft Launcher и докачайте игру.';
+  }
+  if (detail) {
+    const rows = [
+      ['Текущая версия Bedrock', stateBed.appxVersion || 'не найдена'],
+      ['Minecraft Launcher', stateBed.launcherPath || 'не найден'],
+      ['Официальный MSI', stateBed.installerReady ? 'скачан' : 'не скачан'],
+      ['Папка миров', stateBed.worldsDir || ''],
+    ];
+    detail.innerHTML = rows
+      .map(
+        ([label, value]) =>
+          `<span><span>${escapeHtml(label)}</span><strong class="${value && value !== 'не найден' && value !== 'не найдена' && value !== 'не скачан' ? 'bedrock-ok' : 'bedrock-warn'}">${escapeHtml(value || '—')}</strong></span>`,
+      )
+      .join('');
+  }
+  if (downloadBtn) {
+    downloadBtn.disabled = stateBed.downloading || stateBedBusy;
+    downloadBtn.hidden = false;
+    downloadBtn.textContent = stateBed.installerReady ? 'Скачать установщик заново' : 'Скачать установщик';
+  }
+  if (installBtn) installBtn.hidden = !stateBed.installerReady || installed;
+  if (launchBtn) launchBtn.hidden = !installed;
+  if (worldsBtn) worldsBtn.hidden = !installed;
+  const progress = $('#bedrock-progress');
+  if (progress) progress.hidden = !stateBed.downloading;
+  const fill = $('#bedrock-progress-fill');
+  if (fill) fill.style.width = `${Number(stateBed.progress) || 0}%`;
+  const progressText = $('#bedrock-progress-text');
+  if (progressText) progressText.textContent = stateBed.progressMessage || '';
+}
+
+async function loadBedrock() {
+  if (state.info?.platform !== 'win32') {
+    renderBedrock();
+    return;
+  }
+  try {
+    state.bedrock = await api.bedrockStatus();
+  } catch (error) {
+    state.bedrock = { supported: true, installed: false, error: error.message };
+  }
+  renderBedrock();
+}
+
+async function downloadBedrockInstaller() {
+  if (stateBedrockBusy()) return;
+  stateBedrockBusy(true);
+  state.bedrock = { ...(state.bedrock || {}), downloading: true, progress: 0, progressMessage: 'Подготовка…' };
+  renderBedrock();
+  if (getSettings().showConsole) openConsole();
+  addLogLine('[Bedrock] Скачивание официального установщика…', 'launcher');
+  try {
+    const result = await api.bedrockDownload();
+    addLogLine(`[Bedrock] Установщик ${result?.cached ? 'уже был скачан' : 'скачан'}`, 'launcher');
+    toast('Установщик скачан', 'Нажмите «Установить» — понадобится подтверждение Windows.', 'success', 6000);
+  } catch (error) {
+    addLogLine(`[Bedrock] Ошибка: ${error.message}`, 'launcher');
+    toast('Не удалось скачать установщик', error.message, 'error', 7000);
+    openConsole();
+  } finally {
+    stateBedrockBusy(false);
+    await loadBedrock();
+  }
+}
+
+async function installBedrock() {
+  if (stateBedrockBusy()) return;
+  openConfirm({
+    title: 'Установить Minecraft Launcher (Bedrock)?',
+    text: 'Будет запущен официальный MSI-установщик Mojang. Windows запросит подтверждение (UAC), а после установки нужно войти в Microsoft-аккаунт и докачать саму игру Bedrock внутри Minecraft Launcher.',
+    confirmLabel: 'Установить',
+    danger: false,
+    onConfirm: async () => {
+      stateBedrockBusy(true);
+      if (getSettings().showConsole) openConsole();
+      addLogLine('[Bedrock] Запуск msiexec…', 'launcher');
+      try {
+        const result = await api.bedrockInstall();
+        if (!result?.ok) throw new Error(result?.error || 'Установщик завершился с ошибкой');
+        addLogLine('[Bedrock] Установка завершена', 'launcher');
+        toast('Minecraft Launcher установлен', 'Войдите в Microsoft-аккаунт и докачайте Bedrock.', 'success', 8000);
+      } catch (error) {
+        addLogLine(`[Bedrock] Ошибка установки: ${error.message}`, 'launcher');
+        toast('Не удалось установить Bedrock', error.message, 'error', 8000);
+        openConsole();
+      } finally {
+        stateBedrockBusy(false);
+        await loadBedrock();
+      }
+    },
+  });
+}
+
+async function launchBedrock() {
+  try {
+    const result = await api.bedrockLaunch();
+    if (!result?.ok) throw new Error(result?.error || 'Не удалось запустить Bedrock');
+    addLogLine('[Bedrock] Запуск Minecraft Launcher…', 'launcher');
+    toast('Bedrock запускается', '', 'info', 3000);
+  } catch (error) {
+    toast('Не удалось запустить Bedrock', error.message, 'error', 6000);
+  }
+}
+
+function stateBedrockBusy(value) {
+  if (typeof value === 'boolean') {
+    state.bedrockBusy = value;
+    if (state.bedrock) state.bedrock.downloading = value;
+    renderBedrock();
+  }
+  return state.bedrockBusy;
 }
 
 /* ------------------------------------------------------------------ mods page */
@@ -3194,6 +3342,9 @@ function navigate(page) {
     renderInstances();
     loadInstanceDetails();
   }
+  if (page === 'bedrock') {
+    loadBedrock();
+  }
   if (page === 'mods') {
     initModsPage();
   }
@@ -3243,6 +3394,20 @@ function bindEvents() {
   // instances
   $('#instance-create-btn')?.addEventListener('click', () => openInstanceModal(null));
   $('#chip-instance-btn')?.addEventListener('click', () => navigate('instances'));
+
+  // bedrock
+  $('#bedrock-refresh')?.addEventListener('click', () => loadBedrock());
+  $('#bedrock-download')?.addEventListener('click', () => downloadBedrockInstaller());
+  $('#bedrock-install')?.addEventListener('click', () => installBedrock());
+  $('#bedrock-launch')?.addEventListener('click', () => launchBedrock());
+  $('#bedrock-store')?.addEventListener('click', async () => {
+    const result = await api.bedrockStore().catch(() => null);
+    if (result && !result.ok) toast('Не удалось открыть Store', result.error, 'error');
+  });
+  $('#bedrock-worlds')?.addEventListener('click', async () => {
+    const result = await api.bedrockWorlds().catch(() => null);
+    if (result && !result.ok) toast('Не удалось открыть папку', result.error, 'error');
+  });
 
   // updates
   $('#update-check-btn')?.addEventListener('click', () => checkUpdates(true));
@@ -3744,6 +3909,17 @@ function bindEvents() {
     renderVersionsPage();
   });
 
+  api.onBedrockProgress?.((payload) => {
+    state.bedrock = {
+      ...(state.bedrock || {}),
+      downloading: true,
+      progress: Number(payload?.percent) || 0,
+      progressMessage: payload?.message || '',
+    };
+    renderBedrock();
+    if (payload?.message) addLogLine(`[Bedrock] ${payload.message}`, 'launcher');
+  });
+
   api.onModpackProgress?.((payload) => {
     const key = `${payload.stage}:${payload.percent}:${payload.message}`;
     if (state.__modpackLogKey !== key) {
@@ -3906,6 +4082,9 @@ async function boot() {
     ]);
     state.info = info;
     state.config = config;
+    if (info.platform === 'win32') {
+      loadBedrock().catch(() => {});
+    }
     const bootInstance = (config.instances || []).find(
       (item) => item.id === config.selectedInstanceId,
     );

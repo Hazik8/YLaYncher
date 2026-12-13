@@ -94,6 +94,9 @@
             <svg><use href="#i-layers"/></svg><span>Профили</span>
             <span class="nav-badge" id="nav-instances">1</span>
           </button>
+          <button class="nav-item" id="nav-bedrock" data-page="bedrock">
+            <svg><use href="#i-cube"/></svg><span>Bedrock</span>
+          </button>
           <button class="nav-item" data-page="mods">
             <svg><use href="#i-mod"/></svg><span>Моды</span>
             <span class="nav-badge" id="nav-mods">0</span>
@@ -381,6 +384,54 @@
               </ul>
             </div>
           </section>
+        </section>
+
+        <!-- ================= BEDROCK ================= -->
+        <section class="page" data-page="bedrock">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow"><span class="live-dot violet"></span> Другая версия игры</p>
+              <h1 class="page-title">Minecraft Bedrock</h1>
+              <p class="page-sub">Bedrock Edition — отдельная игра на движке C++, а не версия Java. Ставится через Microsoft Store или официальный установщик.</p>
+            </div>
+            <span class="tag" id="bedrock-status-tag">Проверка…</span>
+          </div>
+
+          <div class="bedrock-grid">
+            <section class="settings-card">
+              <div class="card-head">
+                <h3><svg><use href="#i-cube"/></svg> Состояние</h3>
+              </div>
+              <p class="hint" id="bedrock-status-text">Проверяем, установлен ли Minecraft Launcher и Bedrock…</p>
+              <div class="bedrock-detail" id="bedrock-detail"></div>
+              <div class="bedrock-progress" id="bedrock-progress" hidden>
+                <div class="progress-track"><div class="progress-fill" id="bedrock-progress-fill"></div></div>
+                <small id="bedrock-progress-text"></small>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-primary btn-sm" id="bedrock-download">Скачать установщик</button>
+                <button class="btn btn-ghost btn-sm" id="bedrock-install" hidden>Установить</button>
+                <button class="btn btn-primary btn-sm" id="bedrock-launch" hidden>Запустить Bedrock</button>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-ghost btn-sm" id="bedrock-store">Открыть Microsoft Store</button>
+                <button class="btn btn-ghost btn-sm" id="bedrock-worlds" hidden>Папка миров Bedrock</button>
+                <button class="btn btn-ghost btn-sm" id="bedrock-refresh"><svg><use href="#i-refresh"/></svg> Обновить</button>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="card-head">
+                <h3><svg><use href="#i-warning"/></svg> Что важно знать</h3>
+              </div>
+              <ul class="mods-tips">
+                <li>Установщик скачивается с официального адреса Mojang — это MSI «Minecraft Launcher для Windows» размером около 2 МБ. Для установки понадобится подтверждение Windows (UAC) и интернет.</li>
+                <li>Саму игру Bedrock launcher не скачивает: после установки войдите в Microsoft-аккаунт внутри Minecraft Launcher и установите Bedrock оттуда (через Store).</li>
+                <li>Версии, Fabric/Forge/NeoForge/OptiFine, моды Modrinth и CurseForge, скины и офлайн-аккаунты относятся только к Java Edition и здесь не работают.</li>
+                <li>Bedrock доступен только на Windows 10/11. На macOS и Linux официальной версии нет, раздел будет скрыт.</li>
+              </ul>
+            </section>
+          </div>
         </section>
 
         <!-- ================= MODS ================= -->
