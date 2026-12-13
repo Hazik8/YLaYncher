@@ -654,11 +654,18 @@
       if (bar) bar.style.width = `${max ? Math.min(100, (window.scrollY / max) * 100) : 0}%`;
       if (toTop) toTop.hidden = window.scrollY < 500;
 
-      const marker = window.scrollY + Math.min(180, window.innerHeight * 0.3);
+      const marker = window.scrollY + Math.min(280, window.innerHeight * 0.35);
+      // Выбираем самую нижнюю секцию, чей верх уже прошёл marker, — по позиции
+      // в документе, а не по порядку ссылок в меню (иначе пункты, стоящие в
+      // меню не по порядку страниц, никогда не подсвечиваются).
       let active = '';
+      let activeTop = -Infinity;
       sections.forEach((section) => {
         const top = section.getBoundingClientRect().top + window.scrollY;
-        if (top <= marker) active = section.id;
+        if (top <= marker && top >= activeTop) {
+          activeTop = top;
+          active = section.id;
+        }
       });
       navLinks.forEach((link) => {
         link.classList.toggle('is-active', link.getAttribute('href') === `#${active}`);
