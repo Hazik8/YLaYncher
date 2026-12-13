@@ -551,7 +551,7 @@
   }
 
   function initReveal() {
-    const targets = $$('.section-head, .feature-card, .step-card, .benefits-panel, .benefit-card, .requirements, .faq, .latest-card, .install-note, .release-head, .cta-card');
+    const targets = $$('.section-head, .feature-card, .shot-card, .step-card, .benefits-panel, .benefit-card, .requirements, .faq, .latest-card, .install-note, .release-head, .cta-card');
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       targets.forEach((element) => element.classList.add('visible'));
       return;

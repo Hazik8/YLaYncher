@@ -2263,42 +2263,42 @@ function renderBedrock() {
 
   if (navItem) navItem.hidden = !isWindows;
   if (!isWindows) {
-    if (text) text.textContent = 'Bedrock ╨┤╨╛╤Б╤В╤Г╨┐╨╡╨╜ ╤В╨╛╨╗╤М╨║╨╛ ╨╜╨░ Windows 10/11 тАФ ╤Н╤В╨╛╤В ╤А╨░╨╖╨┤╨╡╨╗ ╤Б╨║╤А╤Л╤В.';
+    if (text) text.textContent = 'Bedrock доступен только на Windows 10/11 — этот раздел скрыт.';
     return;
   }
   if (!stateBed) {
-    if (text) text.textContent = '╨Я╤А╨╛╨▓╨╡╤А╤П╨╡╨╝, ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨╗╨╕ Minecraft Launcher ╨╕ BedrockтАж';
+    if (text) text.textContent = 'Проверяем, установлен ли Minecraft Launcher и Bedrock…';
     return;
   }
 
   const installed = Boolean(stateBed.installed);
   if (tag) {
-    tag.textContent = installed ? '╨г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜' : '╨Э╨╡ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜';
+    tag.textContent = installed ? 'Установлен' : 'Не установлен';
     tag.className = `tag ${installed ? 'tag-lime' : 'tag-amber'}`;
   }
   if (text) {
     text.textContent = installed
-      ? 'Minecraft Launcher / Bedrock ╨╜╨░╨╣╨┤╨╡╨╜. ╨Ь╨╛╨╢╨╜╨╛ ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М ╨╡╨│╨╛ ╨╛╤В╤Б╤О╨┤╨░.'
-      : 'Bedrock ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜. ╨б╨║╨░╤З╨░╨╣╤В╨╡ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╕ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╨╡ ╨╡╨│╨╛ тАФ ╨╖╨░╤В╨╡╨╝ ╨▓╨╛╨╣╨┤╨╕╤В╨╡ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨▓╨╜╤Г╤В╤А╨╕ Minecraft Launcher ╨╕ ╨┤╨╛╨║╨░╤З╨░╨╣╤В╨╡ ╨╕╨│╤А╤Г.';
+      ? 'Minecraft Launcher / Bedrock найден. Можно запустить его отсюда.'
+      : 'Bedrock не найден. Скачайте официальный установщик и установите его — затем войдите в Microsoft-аккаунт внутри Minecraft Launcher и докачайте игру.';
   }
   if (detail) {
     const rows = [
-      ['╨в╨╡╨║╤Г╤Й╨░╤П ╨▓╨╡╤А╤Б╨╕╤П Bedrock', stateBed.appxVersion || '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╨░'],
-      ['Minecraft Launcher', stateBed.launcherPath || '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜'],
-      ['╨Ю╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ MSI', stateBed.installerReady ? '╤Б╨║╨░╤З╨░╨╜' : '╨╜╨╡ ╤Б╨║╨░╤З╨░╨╜'],
-      ['╨Я╨░╨┐╨║╨░ ╨╝╨╕╤А╨╛╨▓', stateBed.worldsDir || ''],
+      ['Текущая версия Bedrock', stateBed.appxVersion || 'не найдена'],
+      ['Minecraft Launcher', stateBed.launcherPath || 'не найден'],
+      ['Официальный MSI', stateBed.installerReady ? 'скачан' : 'не скачан'],
+      ['Папка миров', stateBed.worldsDir || ''],
     ];
     detail.innerHTML = rows
       .map(
         ([label, value]) =>
-          `<span><span>${escapeHtml(label)}</span><strong class="${value && value !== '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜' && value !== '╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╨░' && value !== '╨╜╨╡ ╤Б╨║╨░╤З╨░╨╜' ? 'bedrock-ok' : 'bedrock-warn'}">${escapeHtml(value || 'тАФ')}</strong></span>`,
+          `<span><span>${escapeHtml(label)}</span><strong class="${value && value !== 'не найден' && value !== 'не найдена' && value !== 'не скачан' ? 'bedrock-ok' : 'bedrock-warn'}">${escapeHtml(value || '—')}</strong></span>`,
       )
       .join('');
   }
   if (downloadBtn) {
     downloadBtn.disabled = stateBed.downloading || stateBedBusy;
     downloadBtn.hidden = false;
-    downloadBtn.textContent = stateBed.installerReady ? '╨б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╖╨░╨╜╨╛╨▓╨╛' : '╨б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║';
+    downloadBtn.textContent = stateBed.installerReady ? 'Скачать установщик заново' : 'Скачать установщик';
   }
   if (installBtn) installBtn.hidden = !stateBed.installerReady || installed;
   if (launchBtn) launchBtn.hidden = !installed;
@@ -2327,17 +2327,17 @@ async function loadBedrock() {
 async function downloadBedrockInstaller() {
   if (stateBedrockBusy()) return;
   stateBedrockBusy(true);
-  state.bedrock = { ...(state.bedrock || {}), downloading: true, progress: 0, progressMessage: '╨Я╨╛╨┤╨│╨╛╤В╨╛╨▓╨║╨░тАж' };
+  state.bedrock = { ...(state.bedrock || {}), downloading: true, progress: 0, progressMessage: 'Подготовка…' };
   renderBedrock();
   if (getSettings().showConsole) openConsole();
-  addLogLine('[Bedrock] ╨б╨║╨░╤З╨╕╨▓╨░╨╜╨╕╨╡ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╨╛╨│╨╛ ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║╨░тАж', 'launcher');
+  addLogLine('[Bedrock] Скачивание официального установщика…', 'launcher');
   try {
     const result = await api.bedrockDownload();
-    addLogLine(`[Bedrock] ╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ${result?.cached ? '╤Г╨╢╨╡ ╨▒╤Л╨╗ ╤Б╨║╨░╤З╨░╨╜' : '╤Б╨║╨░╤З╨░╨╜'}`, 'launcher');
-    toast('╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╤Б╨║╨░╤З╨░╨╜', '╨Э╨░╨╢╨╝╨╕╤В╨╡ ┬л╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М┬╗ тАФ ╨┐╨╛╨╜╨░╨┤╨╛╨▒╨╕╤В╤Б╤П ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╨╡ Windows.', 'success', 6000);
+    addLogLine(`[Bedrock] Установщик ${result?.cached ? 'уже был скачан' : 'скачан'}`, 'launcher');
+    toast('Установщик скачан', 'Нажмите «Установить» — понадобится подтверждение Windows.', 'success', 6000);
   } catch (error) {
-    addLogLine(`[Bedrock] ╨Ю╤И╨╕╨▒╨║╨░: ${error.message}`, 'launcher');
-    toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Б╨║╨░╤З╨░╤В╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║', error.message, 'error', 7000);
+    addLogLine(`[Bedrock] Ошибка: ${error.message}`, 'launcher');
+    toast('Не удалось скачать установщик', error.message, 'error', 7000);
     openConsole();
   } finally {
     stateBedrockBusy(false);
@@ -2348,22 +2348,22 @@ async function downloadBedrockInstaller() {
 async function installBedrock() {
   if (stateBedrockBusy()) return;
   openConfirm({
-    title: '╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М Minecraft Launcher (Bedrock)?',
-    text: '╨С╤Г╨┤╨╡╤В ╨╖╨░╨┐╤Г╤Й╨╡╨╜ ╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ MSI-╤Г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ Mojang. Windows ╨╖╨░╨┐╤А╨╛╤Б╨╕╤В ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╨╡ (UAC), ╨░ ╨┐╨╛╤Б╨╗╨╡ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ ╨╜╤Г╨╢╨╜╨╛ ╨▓╨╛╨╣╤В╨╕ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨╕ ╨┤╨╛╨║╨░╤З╨░╤В╤М ╤Б╨░╨╝╤Г ╨╕╨│╤А╤Г Bedrock ╨▓╨╜╤Г╤В╤А╨╕ Minecraft Launcher.',
-    confirmLabel: '╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М',
+    title: 'Установить Minecraft Launcher (Bedrock)?',
+    text: 'Будет запущен официальный MSI-установщик Mojang. Windows запросит подтверждение (UAC), а после установки нужно войти в Microsoft-аккаунт и докачать саму игру Bedrock внутри Minecraft Launcher.',
+    confirmLabel: 'Установить',
     danger: false,
     onConfirm: async () => {
       stateBedrockBusy(true);
       if (getSettings().showConsole) openConsole();
-      addLogLine('[Bedrock] ╨Ч╨░╨┐╤Г╤Б╨║ msiexecтАж', 'launcher');
+      addLogLine('[Bedrock] Запуск msiexec…', 'launcher');
       try {
         const result = await api.bedrockInstall();
-        if (!result?.ok) throw new Error(result?.error || '╨г╤Б╤В╨░╨╜╨╛╨▓╤Й╨╕╨║ ╨╖╨░╨▓╨╡╤А╤И╨╕╨╗╤Б╤П ╤Б ╨╛╤И╨╕╨▒╨║╨╛╨╣');
-        addLogLine('[Bedrock] ╨г╤Б╤В╨░╨╜╨╛╨▓╨║╨░ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨░', 'launcher');
-        toast('Minecraft Launcher ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜', '╨Т╨╛╨╣╨┤╨╕╤В╨╡ ╨▓ Microsoft-╨░╨║╨║╨░╤Г╨╜╤В ╨╕ ╨┤╨╛╨║╨░╤З╨░╨╣╤В╨╡ Bedrock.', 'success', 8000);
+        if (!result?.ok) throw new Error(result?.error || 'Установщик завершился с ошибкой');
+        addLogLine('[Bedrock] Установка завершена', 'launcher');
+        toast('Minecraft Launcher установлен', 'Войдите в Microsoft-аккаунт и докачайте Bedrock.', 'success', 8000);
       } catch (error) {
-        addLogLine(`[Bedrock] ╨Ю╤И╨╕╨▒╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕: ${error.message}`, 'launcher');
-        toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤М Bedrock', error.message, 'error', 8000);
+        addLogLine(`[Bedrock] Ошибка установки: ${error.message}`, 'launcher');
+        toast('Не удалось установить Bedrock', error.message, 'error', 8000);
         openConsole();
       } finally {
         stateBedrockBusy(false);
@@ -2376,11 +2376,11 @@ async function installBedrock() {
 async function launchBedrock() {
   try {
     const result = await api.bedrockLaunch();
-    if (!result?.ok) throw new Error(result?.error || '╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М Bedrock');
-    addLogLine('[Bedrock] ╨Ч╨░╨┐╤Г╤Б╨║ Minecraft LauncherтАж', 'launcher');
-    toast('Bedrock ╨╖╨░╨┐╤Г╤Б╨║╨░╨╡╤В╤Б╤П', '', 'info', 3000);
+    if (!result?.ok) throw new Error(result?.error || 'Не удалось запустить Bedrock');
+    addLogLine('[Bedrock] Запуск Minecraft Launcher…', 'launcher');
+    toast('Bedrock запускается', '', 'info', 3000);
   } catch (error) {
-    toast('╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨┐╤Г╤Б╤В╨╕╤В╤М Bedrock', error.message, 'error', 6000);
+    toast('Не удалось запустить Bedrock', error.message, 'error', 6000);
   }
 }
 
