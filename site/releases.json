@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T15:24:20.162Z",
+  "generatedAt": "2026-12-13T15:26:56.042Z",
   "repo": "Hazik8/YLaYncher",
   "releases": [
     {
@@ -14,11 +14,11 @@
           "name": "Y.LaYncher.Setup.exe",
           "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.1/Y.LaYncher.Setup.exe",
           "size": 82652626,
-          "downloads": 0,
+          "downloads": 2,
           "platform": "windows"
         }
       ],
-      "downloads": 0
+      "downloads": 2
     },
     {
       "tag": "v1.4.0",
