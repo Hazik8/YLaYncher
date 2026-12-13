@@ -28,7 +28,9 @@ const { openPath } = require('./system');
 const INSTALLER_URL = 'https://aka.ms/minecraftclientwindows';
 const PRODUCT_CODE = '{57D4CF7E-F8ED-42DA-A49A-271EA8C55A7C}';
 const PACKAGE_FAMILY = 'Microsoft.MinecraftUWP_8wekyb3d8bbwe';
-const STORE_URL = 'ms-windows-store://pdp/?productid=9NBLGGH37B3Q';
+const PACKAGE_FAMILY_BETA = 'Microsoft.MinecraftWindowsBeta_8wekyb3d8bbwe';
+const STORE_URL = 'ms-windows-store://pdp/?productid=9NBLGGH2JHXJ';
+const STORE_WEB_URL = 'https://apps.microsoft.com/detail/9NBLGGH2JHXJ';
 const MSI_MAGIC = Buffer.from('d0cf11e0a1b11ae1', 'hex');
 
 function runCapture(command, args) {
@@ -85,25 +87,64 @@ async function detect() {
     'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
     'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
   ];
+  const candidates = [];
   for (const root of roots) {
-    const result = await runCapture('reg.exe', ['query', `${root}\\${PRODUCT_CODE}`, '/v', 'InstallLocation']);
-    const match = /InstallLocation\s+REG_SZ\s+(.+)/i.exec(result.output);
-    if (!match) continue;
-    const candidate = path.join(match[1].trim(), 'MinecraftLauncher.exe');
-    if (await exists(candidate)) {
+    const result = await runCapture('reg.exe', ['query', `${root}\\${PRODUCT_CODE}`, '/s']);
+    const match = /(?:InstallLocation|INSTALLDIR)\s+REG_SZ\s+(.+)/i.exec(result.output);
+    if (match) candidates.push(path.join(match[1].trim(), 'MinecraftLauncher.exe'));
+  }
+  const programFiles = process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files';
+  candidates.push(
+    path.join(programFiles, 'Minecraft Launcher', 'MinecraftLauncher.exe'),
+    path.join(programFiles, 'Minecraft', 'Minecraft Launcher', 'MinecraftLauncher.exe'),
+    path.join(localAppData(), 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe'),
+  );
+  for (const candidate of candidates) {
+    if (candidate && (await exists(candidate))) {
       base.launcherPath = candidate;
       break;
     }
   }
 
-  const appx = await runCapture('powershell.exe', [
-    '-NoProfile',
-    '-NoLogo',
-    '-Command',
-    `try { (Get-AppxPackage -Name ${PACKAGE_FAMILY} -ErrorAction Stop).Version } catch { '' }`,
-  ]);
-  const version = appx.ok ? appx.output.trim().split(/\r?\n/).map((line) => line.trim()).find(Boolean) : '';
+  // Игра Bedrock может стоять как под старым семейством Microsoft.MinecraftUWP,
+  // так и под Microsoft.MinecraftWindowsBeta (Windows 11 / Store). Ищем оба и
+  // сразу берём настоящий AUMID для запуска — hardcoded !Game часто не работает.
+  const script = `
+    $families = @('${PACKAGE_FAMILY}', '${PACKAGE_FAMILY_BETA}')
+    foreach ($family in $families) {
+      try {
+        $pkg = Get-AppxPackage -Name ($family -replace '_8wekyb3d8bbwe$','') -ErrorAction Stop | Select-Object -First 1
+        if ($pkg) {
+          $app = Get-AppxPackageManifest -Package $pkg.PackageFullName -ErrorAction Stop
+          $appId = $app.Package.Applications.Application.Id
+          Write-Output ($family + '|' + $pkg.Version + '|' + $appId)
+          break
+        }
+      } catch { }
+    }
+  `;
+  const appx = await runCapture('powershell.exe', ['-NoProfile', '-NoLogo', '-Command', script]);
+  const info = appx.ok
+    ? appx.output
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line.includes('|'))
+    : '';
+  const [family, version, appId] = (info || '').split('|');
   base.appxVersion = version || null;
+  base.appxFamily = family || null;
+  base.appxAppId = appId || 'Game';
+  if (family) {
+    base.worldsDir = path.join(
+      localAppData(),
+      'Packages',
+      family,
+      'LocalState',
+      'games',
+      'com.mojang',
+      'minecraftWorlds',
+    );
+  }
   base.installed = Boolean(base.launcherPath || base.appxVersion);
   base.installerReady = await isMsiFile(base.installerPath);
   return base;
@@ -163,7 +204,7 @@ function installInstaller({ msiPath } = {}) {
   });
 }
 
-async function launch({ launcherPath, appxVersion } = {}) {
+async function launch({ launcherPath, appxVersion, appxFamily, appxAppId } = {}) {
   if (process.platform !== 'win32') {
     return { ok: false, error: 'Bedrock доступен только на Windows' };
   }
@@ -181,16 +222,26 @@ async function launch({ launcherPath, appxVersion } = {}) {
     }
   }
   if (appxVersion) {
-    try {
-      const child = spawn('explorer.exe', [`shell:AppsFolder\\${PACKAGE_FAMILY}!Game`], {
-        detached: true,
-        windowsHide: true,
-        stdio: 'ignore',
-      });
-      child.unref();
-      return { ok: true, mode: 'store-app' };
-    } catch (error) {
-      return { ok: false, error: error.message };
+    // Пробуем все вероятные AUMID: сначала настоящий из манифеста, затем
+    // стандартный !Game для обоих семейств пакетов.
+    const appIds = [...new Set([appxAppId || 'Game', 'Game', 'App'])]
+      .filter(Boolean)
+      .map((id) => `shell:AppsFolder\\${appxFamily || PACKAGE_FAMILY}!${id}`);
+    for (const extra of [PACKAGE_FAMILY_BETA, PACKAGE_FAMILY]) {
+      appIds.push(`shell:AppsFolder\\${extra}!Game`);
+    }
+    for (const aumid of appIds) {
+      try {
+        const child = spawn('explorer.exe', [aumid], {
+          detached: true,
+          windowsHide: true,
+          stdio: 'ignore',
+        });
+        child.unref();
+        return { ok: true, mode: 'store-app', aumid };
+      } catch {
+        /* пробуем следующий вариант */
+      }
     }
   }
   return { ok: false, error: 'Bedrock не найден. Установите его через Microsoft Store или официальный установщик.' };
@@ -198,14 +249,16 @@ async function launch({ launcherPath, appxVersion } = {}) {
 
 async function openStore() {
   if (process.platform !== 'win32') return { ok: false, error: 'Bedrock доступен только на Windows' };
+  // Открываем страницу приложения в браузере: она надёжнее, чем схема
+  // ms-windows-store:// на Windows 11, и при необходимости сама предложит Store.
   try {
-    const child = spawn('cmd.exe', ['/c', 'start', '', STORE_URL], {
+    const child = spawn('cmd.exe', ['/c', 'start', '', STORE_WEB_URL], {
       detached: true,
       windowsHide: true,
       stdio: 'ignore',
     });
     child.unref();
-    return { ok: true };
+    return { ok: true, url: STORE_WEB_URL };
   } catch (error) {
     return { ok: false, error: error.message };
   }
