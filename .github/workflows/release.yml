@@ -44,11 +44,8 @@ jobs:
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          # Нужен electron-builder'у для генерации latest.yml (автообновления);
-          # сам релиз публикует следующий шаг.
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm run dist 2>&1 | Tee-Object -FilePath build.log
+          npm run dist:win 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) {
             $tail = (Get-Content build.log -Tail 12) -join ' | '
             $tail = $tail -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
@@ -56,7 +53,91 @@ jobs:
             exit 1
           }
 
-      - name: Publish GitHub Release
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+
+  mac:
+    name: macOS installer
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build DMG installers (x64 + arm64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:mac
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: |
+            dist/*.dmg
+            dist/*.dmg.blockmap
+            dist/latest-mac.yml
+          if-no-files-found: error
+
+  linux:
+    name: Linux installer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install fpm (for .deb)
+        run: sudo gem install fpm --no-document
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build AppImage and .deb
+        run: npm run dist:linux
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/latest-linux.yml
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish release with all installers
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -64,9 +145,15 @@ jobs:
           generate_release_notes: true
           draft: false
           files: |
-            dist/*.exe
-            dist/*.exe.blockmap
-            dist/latest.yml
+            artifacts/*.exe
+            artifacts/*.exe.blockmap
+            artifacts/latest.yml
+            artifacts/*.dmg
+            artifacts/*.dmg.blockmap
+            artifacts/latest-mac.yml
+            artifacts/*.AppImage
+            artifacts/*.deb
+            artifacts/latest-linux.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

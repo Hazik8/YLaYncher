@@ -1,6 +1,6 @@
 {
   "name": "y-layncher",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Y LaYncher — быстрый и красивый лаунчер Minecraft",
   "main": "src/main/main.js",
   "author": "Y LaYncher",
@@ -10,6 +10,9 @@
     "dev": "electron . --dev",
     "icon": "python tools/make-icon.py",
     "dist": "electron-builder --win nsis",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg --x64 --arm64",
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
     "site:build": "node scripts/build-site.mjs",
     "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs"
   },
@@ -38,6 +41,21 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Y LaYncher"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "icon": "assets/icon.png",
+      "artifactName": "Y.LaYncher.${arch}.dmg",
+      "category": "public.app-category.games"
+    },
+    "dmg": {
+      "title": "Y LaYncher ${arch}"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "assets/icon.png",
+      "artifactName": "Y.LaYncher.${arch}.${ext}",
+      "category": "Game"
     },
     "publish": [
       {

@@ -196,15 +196,28 @@
       .slice(0, 10);
   }
 
+  function visitorPlatform() {
+    const ua = String(navigator.userAgent || '').toLowerCase();
+    if (/macintosh|mac os x|macintel|macintel|darwin/.test(ua)) return 'macos';
+    if (/linux|x11|cros/.test(ua)) return 'linux';
+    return 'windows';
+  }
+
   function primaryAsset(release) {
     if (!release || !release.assets.length) return null;
-    const windows = release.assets.filter((asset) => asset.platform === 'windows');
+    const preferred = visitorPlatform();
+    const preferredAssets = release.assets.filter((asset) => asset.platform === preferred);
     const notArm = (asset) => !/arm64|aarch64/i.test(asset.name);
+    const pick = (list) =>
+      list.find((asset) => /setup|install|dmg|appimage|deb/i.test(asset.name) && notArm(asset)) ||
+      list.find(notArm) ||
+      list[0] ||
+      null;
     return (
-      windows.find((asset) => /setup|install/i.test(asset.name) && notArm(asset)) ||
-      windows.find(notArm) ||
-      windows.find((asset) => /setup|install/i.test(asset.name)) ||
-      windows[0] ||
+      pick(preferredAssets) ||
+      pick(release.assets.filter((asset) => asset.platform === 'windows')) ||
+      pick(release.assets.filter((asset) => asset.platform === 'macos')) ||
+      pick(release.assets.filter((asset) => asset.platform === 'linux')) ||
       release.assets[0]
     );
   }

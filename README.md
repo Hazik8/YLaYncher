@@ -62,11 +62,15 @@ npm.cmd install
 
 ## Сборка установщика
 
+Поддерживаются Windows, macOS и Linux — сборка через `electron-builder`:
+
 ```powershell
-npm.cmd run dist
+npm.cmd run dist          # Windows: NSIS (.exe), latest.yml
+npm.cmd run dist:mac      # macOS: DMG (.dmg, x64 + arm64), latest-mac.yml — только на macOS
+npm.cmd run dist:linux    # Linux: AppImage + .deb, latest-linux.yml — только на Linux
 ```
 
-Готовый установщик появится в папке `dist`. Для сборки используется `electron-builder` (NSIS).
+Готовые файлы появляются в папке `dist`. Кроссплатформенная сборка в GitHub Actions запускается по тегу `v*`: отдельные джобы для Windows/macOS/Linux, затем общий релиз со всеми установщиками. На macOS для сборки DMG отключена подпись (`CSC_IDENTITY_AUTO_DISCOVERY=false`), поэтому при первом запуске может потребоваться разрешить приложение в «Системных настройках» → «Конфиденциальность и безопасность».
 
 ## Сайт и релизы
 
