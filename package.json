@@ -1,6 +1,6 @@
 {
   "name": "y-layncher",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Y LaYncher — быстрый и красивый лаунчер Minecraft",
   "main": "src/main/main.js",
   "author": "Y LaYncher",
@@ -53,6 +53,7 @@
     },
     "linux": {
       "target": ["AppImage", "deb"],
+      "maintainer": "Y LaYncher <support@ylayncher.ru>",
       "icon": "assets/icon.png",
       "artifactName": "Y.LaYncher.${arch}.${ext}",
       "category": "Game"
