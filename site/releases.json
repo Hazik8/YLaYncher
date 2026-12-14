@@ -1,7 +1,25 @@
 {
-  "generatedAt": "2026-12-14T17:12:59.250Z",
+  "generatedAt": "2026-12-14T20:28:59.877Z",
   "repo": "Hazik8/YLaYncher",
   "releases": [
+    {
+      "tag": "v1.4.8",
+      "name": "Y LaYncher v1.4.8",
+      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.8",
+      "publishedAt": "2026-12-14T17:15:03Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.4.8\n\n### Добавлено\n- **3D-просмотр скина** на готовом рендере skinview3d: модель можно вращать перетаскиванием мыши, classic/slim определяется автоматически.\n- **Котики-выглядывалки** — включаются тумблером «Котики» в настройках: котики выглядывают из карточек аккаунта, установленных модов, скинов и блока «О программе». Клик по котику — прыжок и случайная фраза.\n- **Тумблер «Раздел Bedrock»** в настройках: раздел Bedrock можно скрыть из меню (по умолчанию включён).\n\n### Изменено\n- Страница «Скины» обновлена: актуальные скриншоты в репозитории (screenshots/) и в галерее на сайте.\n\n### Исправлено\n- Кодировка текстов раздела Bedrock (кракозябры в UI после восстановления блока).\n\n**Полный список изменений:** https://github.com/Hazik8/YLaYncher/compare/v1.4.7...v1.4.8\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.8/Y.LaYncher.Setup.exe",
+          "size": 84175269,
+          "downloads": 1,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 1
+    },
     {
       "tag": "v1.4.7",
       "name": "Y LaYncher v1.4.7",

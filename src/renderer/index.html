@@ -117,6 +117,10 @@
             <svg><use href="#i-mod"/></svg><span>Моды</span>
             <span class="nav-badge" id="nav-mods">0</span>
           </button>
+          <button class="nav-item" data-page="server">
+            <svg><use href="#i-globe"/></svg><span>Сервер</span>
+            <span class="nav-badge" id="nav-server-dot" hidden>●</span>
+          </button>
           <button class="nav-item" data-page="skins">
             <svg><use href="#i-user"/></svg><span>Скины</span>
           </button>
@@ -588,6 +592,126 @@
                 </ul>
               </section>
             </aside>
+          </div>
+        </section>
+
+        <!-- ================= SERVER ================= -->
+        <section class="page" data-page="server">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow"><span class="live-dot violet"></span> Свой сервер</p>
+              <h1 class="page-title">Сервер Minecraft</h1>
+              <p class="page-sub">Скачайте server.jar с серверов Mojang, настройте параметры и запускайте свой сервер прямо из лаунчера.</p>
+            </div>
+            <div class="head-actions">
+              <span class="tag" id="server-status-tag">Остановлен</span>
+              <button class="btn btn-primary" id="server-create">
+                <svg><use href="#i-plus"/></svg> Новый сервер
+              </button>
+            </div>
+          </div>
+
+          <div class="servers-layout">
+            <div class="servers-list" id="servers-list"></div>
+
+            <div class="server-right">
+            <section class="settings-card server-console-card">
+              <div class="card-head">
+                <h3><svg><use href="#i-terminal"/></svg> Консоль сервера</h3>
+                <span class="tag" id="server-console-status">остановлен</span>
+              </div>
+              <div class="server-console" id="server-console-body"></div>
+              <div class="server-command-row">
+                <input id="server-command-input" type="text" placeholder="Команда, например: say Привет или gamemode creative" autocomplete="off" spellcheck="false" disabled />
+                <button class="btn btn-primary btn-sm" id="server-command-send" disabled>Отправить</button>
+              </div>
+              <p class="hint">server.jar скачивается автоматически при первом запуске. Подключение: <code>127.0.0.1:порт</code> для игры с этого же компьютера. Остановка — команда <code>stop</code> или кнопка «Остановить» на карточке.</p>
+            </section>
+
+            <section class="settings-card" id="server-settings-panel">
+              <div class="card-head">
+                <h3><svg><use href="#i-gear"/></svg> Настройки сервера</h3>
+                <span class="tag" id="sv-panel-name"></span>
+              </div>
+              <p class="hint" id="server-settings-empty">Выберите сервер слева — здесь появятся его настройки.</p>
+              <form id="server-settings-form" hidden>
+                <div class="input-group">
+                  <label for="svp-name">Название</label>
+                  <input id="svp-name" type="text" maxlength="40" autocomplete="off" />
+                </div>
+                <div class="input-group">
+                  <label for="svp-version">Версия Minecraft</label>
+                  <select id="svp-version"></select>
+                </div>
+                <div class="instance-form-grid">
+                  <div class="input-group">
+                    <label for="svp-port">Порт</label>
+                    <input id="svp-port" type="number" min="1" max="65535" />
+                  </div>
+                  <div class="input-group">
+                    <label for="svp-maxplayers">Макс. игроков</label>
+                    <input id="svp-maxplayers" type="number" min="1" max="1000" />
+                  </div>
+                  <div class="input-group">
+                    <label for="svp-gamemode">Режим игры</label>
+                    <select id="svp-gamemode">
+                      <option value="survival">Выживание</option>
+                      <option value="creative">Творческий</option>
+                      <option value="adventure">Приключение</option>
+                      <option value="spectator">Наблюдатель</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label for="svp-difficulty">Сложность</label>
+                    <select id="svp-difficulty">
+                      <option value="peaceful">Мирная</option>
+                      <option value="easy">Лёгкая</option>
+                      <option value="normal">Обычная</option>
+                      <option value="hard">Сложная</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label for="svp-level">Тип мира</label>
+                    <select id="svp-level">
+                      <option value="normal">Обычный</option>
+                      <option value="flat">Плоский</option>
+                      <option value="largeBiomes">Большие биомы</option>
+                      <option value="amplified">Усиленный</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label for="svp-memory">Память сервера</label>
+                    <select id="svp-memory">
+                      <option value="1024">1 ГБ</option>
+                      <option value="2048">2 ГБ</option>
+                      <option value="4096">4 ГБ</option>
+                      <option value="8192">8 ГБ</option>
+                      <option value="16384">16 ГБ</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="input-group">
+                  <label for="svp-motd">Описание сервера (MOTD)</label>
+                  <input id="svp-motd" type="text" maxlength="120" autocomplete="off" />
+                </div>
+                <label class="switch-row">
+                  <span><strong>Онлайн-режим</strong><small>Требовать лицензию Minecraft у игроков (рекомендуется)</small></span>
+                  <input type="checkbox" id="svp-online" checked />
+                  <span class="switch"></span>
+                </label>
+                <label class="server-card-eula">
+                  <input type="checkbox" id="svp-eula" /> Согласен с <a href="#" id="svp-eula-link">EULA Mojang</a>
+                </label>
+                <p class="error-text" id="svp-error"></p>
+                <div class="row-gap">
+                  <button class="btn btn-primary btn-sm" type="submit" id="svp-save">Сохранить настройки</button>
+                  <button class="btn btn-primary btn-sm" type="button" id="svp-toggle-run">Запустить</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="svp-download">Скачать JAR</button>
+                </div>
+                <p class="hint">Изменения применятся при следующем запуске сервера.</p>
+              </form>
+            </section>
+            </div>
           </div>
         </section>
 

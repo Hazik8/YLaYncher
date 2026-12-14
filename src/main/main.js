@@ -21,6 +21,7 @@ const {
 } = require('./lib/system');
 const updater = require('./lib/updater');
 const bedrock = require('./lib/bedrock');
+const gameServer = require('./lib/server');
 const skinLibrary = require('./lib/skins');
 const {
   installVersion,
@@ -353,6 +354,144 @@ function registerIpc() {
   });
   ipcMain.handle('bedrock:store', async () => bedrock.openStore());
   ipcMain.handle('bedrock:worlds', async () => bedrock.openWorlds());
+
+  /* ------------------------- свой Minecraft-сервер ------------------------- */
+
+  async function resolveServerVersionId(versionId) {
+    if (versionId !== 'latest-release' && versionId !== 'latest-snapshot') return versionId;
+    const list = await getVersionList(store.gameDir());
+    const target = versionId === 'latest-release' ? list.latest?.release : list.latest?.snapshot;
+    if (!target) throw new Error('Не удалось определить актуальную версию сервера');
+    return target;
+  }
+
+  ipcMain.handle('servers:list', async () => ({
+    ok: true,
+    servers: store.publicConfig().servers,
+    selectedServerId: store.get().selectedServerId,
+    running: gameServer.runningInfo(),
+  }));
+
+  ipcMain.handle('servers:create', (_event, payload = {}) => {
+    const server = store.createServer(payload);
+    return {
+      ok: true,
+      server: { ...server, dir: store.serverDir(server) },
+      config: store.publicConfig(),
+    };
+  });
+
+  ipcMain.handle('servers:update', (_event, { id, patch } = {}) => {
+    const server = store.updateServer(id, patch || {});
+    return {
+      ok: true,
+      server: { ...server, dir: store.serverDir(server) },
+      config: store.publicConfig(),
+    };
+  });
+
+  ipcMain.handle('servers:select', (_event, { id } = {}) => {
+    const server = store.selectServer(id);
+    return {
+      ok: true,
+      server: { ...server, dir: store.serverDir(server) },
+      config: store.publicConfig(),
+    };
+  });
+
+  ipcMain.handle('servers:delete', async (_event, { id } = {}) => {
+    const server = store.getServer(id);
+    if (!server) throw new Error('Сервер не найден');
+    const running = gameServer.runningInfo();
+    if (running && running.dir === store.serverDir(server)) {
+      throw new Error('Сначала остановите сервер');
+    }
+    const removed = store.removeServer(id);
+    await fs.promises.rm(store.serverDir(removed), { recursive: true, force: true }).catch(() => {});
+    return { ok: true, config: store.publicConfig() };
+  });
+
+  ipcMain.handle('server:download', async (_event, { id } = {}) => {
+    const server = store.getServer(id);
+    if (!server) return { ok: false, error: 'Сервер не найден' };
+    try {
+      const versionId = await resolveServerVersionId(server.versionId);
+      send('server:progress', { stage: 'download', message: `Скачивание сервера ${versionId}…`, percent: 0, serverId: id });
+      const result = await gameServer.downloadServerJar({
+        versionId,
+        dir: store.serverDir(server),
+        onProgress: (p) => send('server:progress', { ...p, serverId: id }),
+      });
+      return { ok: true, ...result, versionId };
+    } catch (error) {
+      return { ok: false, code: error?.code || 'SERVER_DOWNLOAD_FAILED', error: error.message };
+    }
+  });
+
+  ipcMain.handle('server:start', async (_event, { id } = {}) => {
+    const server = store.getServer(id);
+    if (!server) return { ok: false, error: 'Сервер не найден' };
+    if (gameServer.isRunning()) return { ok: false, error: 'Сервер уже запущен' };
+    if (!server.eulaAccepted) {
+      return {
+        ok: false,
+        code: 'EULA_REQUIRED',
+        error: 'Подтвердите согласие с EULA Mojang в карточке сервера перед запуском',
+      };
+    }
+    const dir = store.serverDir(server);
+    try {
+      const versionId = await resolveServerVersionId(server.versionId);
+      gameServer.clearLogBuffer();
+      if (!(await fs.promises.stat(gameServer.serverJarPath(dir)).catch(() => null))) {
+        send('server:log', { line: `[Server] Скачивание server.jar ${versionId}…`, source: 'launcher' });
+        await gameServer.downloadServerJar({ versionId, dir });
+      }
+      await gameServer.writeEula(dir, true);
+      await gameServer.writeServerProperties(dir, {
+        motd: server.motd,
+        gamemode: server.gamemode,
+        difficulty: server.difficulty,
+        maxPlayers: server.maxPlayers,
+        port: server.port,
+        onlineMode: server.onlineMode,
+        levelType: server.levelType,
+      });
+      send('server:log', { line: `[Server] Подбор Java для ${versionId}…`, source: 'launcher' });
+      const { javaPath } = await gameServer.resolveJava({
+        versionId,
+        preferredJavaPath: store.getSettings().javaPath,
+        onProgress: (p) => send('server:log', { line: `[Server] ${p.message}`, source: 'launcher' }),
+      });
+      gameServer.startServer({
+        dir,
+        javaPath,
+        memoryMax: server.memoryMax,
+        onLog: (line, source) => send('server:log', { line, source }),
+        onStarted: (info) => send('server:started', { ...info, serverId: id }),
+        onExit: (info) => send('server:exited', { ...info, serverId: id }),
+      });
+      return { ok: true, versionId };
+    } catch (error) {
+      return { ok: false, code: error?.code || 'SERVER_START_FAILED', error: error.message };
+    }
+  });
+
+  ipcMain.handle('server:stop', () => ({ ok: true, stopped: gameServer.stopServer() }));
+  ipcMain.handle('server:command', (_event, { command } = {}) => ({
+    ok: true,
+    sent: gameServer.sendCommand(command),
+  }));
+  ipcMain.handle('server:status', () => ({
+    ok: true,
+    running: gameServer.runningInfo(),
+    logs: gameServer.getLogBuffer(),
+  }));
+  ipcMain.handle('server:open-folder', async (_event, { id } = {}) => {
+    const server = store.getServer(id);
+    if (!server) return { ok: false, error: 'Сервер не найден' };
+    return openPath(store.serverDir(server));
+  });
 
   ipcMain.handle('settings:patch', (_event, patch) => {
     const next = { ...patch };
