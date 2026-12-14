@@ -50,6 +50,7 @@ const state = {
   skinSelectedId: null,
   skinTab: 'favorites',
   skinCurrent: null,
+
   instanceDetails: {},
   updateStatus: null,
   updateManualCheck: false,
@@ -1482,6 +1483,10 @@ function renderSettings() {
   $('#fullscreen-toggle').checked = Boolean(settings.fullscreen);
   $('#close-launch-toggle').checked = Boolean(settings.closeOnLaunch);
   $('#console-setting-toggle').checked = Boolean(settings.showConsole);
+  const bedrockToggle = $('#bedrock-toggle');
+  if (bedrockToggle) bedrockToggle.checked = settings.showBedrock !== false;
+  const catsToggle = $('#cats-toggle');
+  if (catsToggle) catsToggle.checked = Boolean(settings.showCats);
   $('#jvm-args').value = settings.jvmArgs || '';
   $('#game-dir-path').textContent = info.gameDir || settings.gameDir || '…';
   $('#game-dir-path').title = info.gameDir || settings.gameDir || '';
@@ -1607,6 +1612,7 @@ function renderAll() {
   renderVersionsPage();
   renderInstances();
   renderBedrock();
+  renderCat();
   renderSettings();
 }
 
@@ -1987,6 +1993,52 @@ function skinPreviewDataUrl(id, dataUrl, variant = 'classic') {
   });
 }
 
+let skinViewer = null;
+let skinViewerLoopStarted = false;
+
+function renderSkin3d(dataUrl) {
+  const view = $('#skin-3d-view');
+  const canvas = $('#skin-3d-canvas');
+  if (!view || !canvas || !dataUrl || typeof window.skinview3d === 'undefined') return false;
+  try {
+    if (!skinViewer) {
+      skinViewer = new window.skinview3d.SkinViewer({
+        canvas,
+        width: 260,
+        height: 230,
+        pixelRatio: window.devicePixelRatio || 1,
+      });
+      skinViewer.controls.enableZoom = false;
+      skinViewer.controls.enablePan = false;
+      try {
+        skinViewer.background = null;
+      } catch {
+        /* transparent by default */
+      }
+    }
+    view.hidden = false;
+    requestAnimationFrame(() => {
+      const width = view.clientWidth || 260;
+      skinViewer.setSize(width, 230);
+      skinViewer
+        .loadSkin(dataUrl, { model: 'auto-detect' })
+        .then(() => skinViewer.render())
+        .catch(() => {});
+      if (!skinViewerLoopStarted) {
+        skinViewerLoopStarted = true;
+        const tick = () => {
+          if (skinViewer && state.page === 'skins' && !view.hidden) skinViewer.render();
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function skinCountLabel(count) {
   const mod10 = count % 10;
   const mod100 = count % 100;
@@ -2074,15 +2126,24 @@ async function renderSkinLibrary() {
     else mini.removeAttribute('src');
   }
   const figure = $('#skin-account-figure');
+  const view3d = $('#skin-3d-view');
   const badge = $('#skin-account-badge');
   const currentData = state.skinCurrent?.dataUrl;
+  const selectedSkin = getSelectedSkin();
+  const textureData = selectedSkin?.dataUrl;
+  const textureVariant = selectedSkin?.variant || state.skinCurrent?.variant || 'classic';
+  const has3d = Boolean(view3d && textureData && renderSkin3d(textureData));
+  if (view3d) view3d.hidden = !has3d;
   if (figure) {
-    if (currentData) {
-      figure.src = await skinPreviewDataUrl('current', currentData, state.skinCurrent?.variant || 'classic');
-    } else if (account?.name) {
-      figure.src = `https://mc-heads.net/body/${encodeURIComponent(account.name)}/128`;
-    } else {
-      figure.removeAttribute('src');
+    figure.hidden = has3d;
+    if (!has3d) {
+      if (currentData) {
+        figure.src = await skinPreviewDataUrl('current', currentData, state.skinCurrent?.variant || 'classic');
+      } else if (account?.name) {
+        figure.src = `https://mc-heads.net/body/${encodeURIComponent(account.name)}/128`;
+      } else {
+        figure.removeAttribute('src');
+      }
     }
   }
   if (badge) {
@@ -2248,6 +2309,34 @@ function renameSkin(id) {
     },
   );
 }
+/* ------------------------------------------------------------------ cat pet */
+const CAT_PHRASES = [
+  'Мяу!',
+  'Мур-мур…',
+  'Котик доволен.',
+  'Мяу! Ещё погладьте.',
+  'Котик хочет играть.',
+  'Мурррр.',
+  'Котик одобряет эту сборку.',
+];
+
+function renderCat() {
+  const on = Boolean(getSettings().showCats);
+  $$('.cat-peek').forEach((peek) => {
+    peek.hidden = !on;
+  });
+}
+
+function petTheCat(peek) {
+  const target = peek || $('.cat-peek');
+  if (!target) return;
+  target.classList.remove('jump');
+  void target.offsetWidth;
+  target.classList.add('jump');
+  const phrase = CAT_PHRASES[Math.floor(Math.random() * CAT_PHRASES.length)];
+  toast('Котик', phrase, 'info', 2200);
+}
+
 /* ------------------------------------------------------------------ bedrock */
 function renderBedrock() {
   const stateBed = state.bedrock;
@@ -2260,10 +2349,15 @@ function renderBedrock() {
   const worldsBtn = $('#bedrock-worlds');
   const navItem = $('#nav-bedrock');
   const isWindows = state.info?.platform === 'win32';
+  const showBedrock = isWindows && getSettings().showBedrock !== false;
 
-  if (navItem) navItem.hidden = !isWindows;
+  if (navItem) navItem.hidden = !showBedrock;
   if (!isWindows) {
     if (text) text.textContent = 'Bedrock доступен только на Windows 10/11 — этот раздел скрыт.';
+    return;
+  }
+  if (!showBedrock) {
+    if (text) text.textContent = 'Раздел Bedrock скрыт в настройках. Включите его в «Настройки → Поведение лаунчера».';
     return;
   }
   if (!stateBed) {
@@ -3641,6 +3735,22 @@ function bindEvents() {
   $('#fullscreen-toggle').addEventListener('change', (event) => persistSettings({ fullscreen: event.target.checked }));
   $('#close-launch-toggle').addEventListener('change', (event) => persistSettings({ closeOnLaunch: event.target.checked }));
   $('#console-setting-toggle').addEventListener('change', (event) => persistSettings({ showConsole: event.target.checked }));
+  $('#bedrock-toggle')?.addEventListener('change', (event) => {
+    persistSettings({ showBedrock: event.target.checked });
+    renderBedrock();
+    if (!event.target.checked && state.page === 'bedrock') navigate('home');
+  });
+  $('#cats-toggle')?.addEventListener('change', (event) => {
+    persistSettings({ showCats: event.target.checked });
+    renderCat();
+    if (event.target.checked) petTheCat();
+  });
+  $$('.cat-peek').forEach((peek) =>
+    peek.addEventListener('click', (event) => {
+      event.stopPropagation();
+      petTheCat(peek);
+    }),
+  );
 
   $('#jvm-args').addEventListener('input', (event) => persistSettingsDebounced({ jvmArgs: event.target.value }));
 
