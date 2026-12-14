@@ -56,12 +56,28 @@ jobs:
             exit 1
           }
 
+      - name: Prepare release notes from CHANGELOG
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          $text = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+          $pattern = "(?ms)^## " + [regex]::Escape($tag) + "\s*\r?\n(.*?)(?=^## |\z)"
+          $m = [regex]::Match($text, $pattern)
+          if ($m.Success) {
+            $notes = $m.Groups[1].Value.Trim()
+            "## Что нового в $tag`n`n$notes`n" | Set-Content release-notes.md -Encoding UTF8
+          } else {
+            "Y LaYncher $tag`n" | Set-Content release-notes.md -Encoding UTF8
+          }
+          Get-Content release-notes.md -Encoding UTF8 | Select-Object -First 8
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: Y LaYncher ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           draft: false
           files: |
             dist/*.exe
