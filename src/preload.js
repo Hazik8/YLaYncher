@@ -91,19 +91,6 @@ contextBridge.exposeInMainWorld('api', {
   bedrockStore: () => ipcRenderer.invoke('bedrock:store'),
   bedrockWorlds: () => ipcRenderer.invoke('bedrock:worlds'),
 
-  // Свой Minecraft-сервер
-  serversList: () => ipcRenderer.invoke('servers:list'),
-  serversCreate: (payload) => ipcRenderer.invoke('servers:create', payload),
-  serversUpdate: (payload) => ipcRenderer.invoke('servers:update', payload),
-  serversSelect: (payload) => ipcRenderer.invoke('servers:select', payload),
-  serversDelete: (payload) => ipcRenderer.invoke('servers:delete', payload),
-  serverDownload: (payload) => ipcRenderer.invoke('server:download', payload),
-  serverStart: (payload) => ipcRenderer.invoke('server:start', payload),
-  serverStop: () => ipcRenderer.invoke('server:stop'),
-  serverCommand: (payload) => ipcRenderer.invoke('server:command', payload),
-  serverStatus: () => ipcRenderer.invoke('server:status'),
-  serverOpenFolder: (payload) => ipcRenderer.invoke('server:open-folder', payload),
-
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),
@@ -129,8 +116,4 @@ contextBridge.exposeInMainWorld('api', {
   onUpdateNotAvailable: subscribe('update:not-available'),
   onUpdateChecking: subscribe('update:checking'),
   onBedrockProgress: subscribe('bedrock:progress'),
-  onServerLog: subscribe('server:log'),
-  onServerStarted: subscribe('server:started'),
-  onServerExited: subscribe('server:exited'),
-  onServerProgress: subscribe('server:progress'),
 });

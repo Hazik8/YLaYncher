@@ -1,7 +1,25 @@
 {
-  "generatedAt": "2026-12-14T20:28:59.877Z",
+  "generatedAt": "2026-12-16T13:16:04.347Z",
   "repo": "Hazik8/YLaYncher",
   "releases": [
+    {
+      "tag": "v1.4.9",
+      "name": "Y LaYncher v1.4.9",
+      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.9",
+      "publishedAt": "2026-12-14T20:30:52Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.4.9\n\n### Добавлено\r\n- Свой Minecraft-сервер: скачивание server.jar с Mojang, настройка server.properties (порт, MOTD, режим, сложность, тип мира, онлайн/офлайн, память), принятие EULA, запуск и остановка, живая консоль с отправкой команд, папка сервера на диске.\n\r\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.9/Y.LaYncher.Setup.exe",
+          "size": 84182609,
+          "downloads": 2,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 2
+    },
     {
       "tag": "v1.4.8",
       "name": "Y LaYncher v1.4.8",
