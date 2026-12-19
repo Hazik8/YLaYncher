@@ -2571,11 +2571,20 @@ async function openBuildModal(build = null) {
               t.classList.remove('active');
               t.setAttribute('aria-selected', 'false');
             });
-            $$('.build-modal-panel', root).forEach((p) => (p.hidden = true));
+            $$('.build-modal-panel', root).forEach((p) => {
+              p.hidden = true;
+              p.classList.remove('active');
+            });
             tab.classList.add('active');
             tab.setAttribute('aria-selected', 'true');
             const panel = $(`.build-modal-panel[data-build-panel="${tab.dataset.buildTab}"]`, root);
-            if (panel) panel.hidden = false;
+            if (panel) {
+              panel.hidden = false;
+              panel.classList.add('active');
+            }
+            if (tab.dataset.buildTab === 'mods' && !state.buildSearchResults.length) {
+              searchBuildMods(root);
+            }
           });
         });
 
@@ -2874,6 +2883,8 @@ function renderSelectedMods(root) {
   const listEl = $('#build-selected-mods-list', root);
   const countEl = root ? $('.build-mods-count', root) : null;
   if (countEl) countEl.textContent = `${state.buildSelectedMods.length} добавлено`;
+  const titleEl = root ? $('.build-selected-mods-title', root) : null;
+  if (titleEl) titleEl.textContent = `Выбранные моды (${state.buildSelectedMods.length})`;
 
   if (!listEl) return;
 
