@@ -53,6 +53,7 @@ const {
   peekModpack,
   installLocalModpack,
 } = require('./lib/modpacks');
+const { registerBuildIpc } = require('./lib/builds');
 
 let mainWindow = null;
 let store = null;
@@ -786,6 +787,10 @@ function registerIpc() {
       };
     }
   });
+
+  /* ------------------------- редактор сборок (Build Editor) ------------------------- */
+
+  registerBuildIpc(ipcMain, store, send, getPaths, installVersion);
 
   ipcMain.handle('modpacks:install-file', async (_event, payload = {}) => {
     const filePath = String(payload.filePath || '');

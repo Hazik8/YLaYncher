@@ -57,6 +57,20 @@ const state = {
   updateBannerDismissed: false,
   bedrock: null,
   bedrockBusy: false,
+
+  // Builds editor
+  builds: [],
+  buildModalOpen: false,
+  buildEditingId: null,
+  buildSearchQuery: '',
+  buildSearchSource: 'modrinth',
+  buildSearchLoader: '',
+  buildSearchVersion: '',
+  buildSearchOffset: 0,
+  buildSearchResults: [],
+  buildSelectedMods: [],
+  buildExportProgress: null,
+  buildInstallProgress: null,
 };
 
 const accountCache = new Map();
@@ -2337,6 +2351,703 @@ function petTheCat(peek) {
   toast('Котик', phrase, 'info', 2200);
 }
 
+/* ------------------------------------------------------------------ builds editor */
+
+function loaderTagClass(loader) {
+  if (loader === 'fabric') return 'tag-violet';
+  if (loader === 'forge') return 'tag-amber';
+  if (loader === 'neoforge') return 'tag-cyan';
+  if (loader === 'optifine') return 'tag-lime';
+  return '';
+}
+
+function loaderDisplayName(loader) {
+  if (loader === 'fabric') return 'Fabric';
+  if (loader === 'forge') return 'Forge';
+  if (loader === 'neoforge') return 'NeoForge';
+  if (loader === 'optifine') return 'OptiFine';
+  return 'Vanilla';
+}
+
+async function loadBuilds() {
+  try {
+    const result = await api.buildsList();
+    state.builds = Array.isArray(result?.builds) ? result.builds : [];
+  } catch {
+    state.builds = [];
+  }
+  renderBuildsList();
+  updateBuildsNavBadge();
+}
+
+function updateBuildsNavBadge() {
+  const badge = $('#nav-builds');
+  if (badge) badge.textContent = state.builds.length;
+}
+
+function renderBuildsList() {
+  const list = $('#builds-list');
+  const empty = $('#builds-empty');
+  if (!list) return;
+
+  if (!state.builds.length) {
+    list.innerHTML = '';
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+
+  list.innerHTML = state.builds
+    .map((build) => {
+      const loaderClass = loaderTagClass(build.loader);
+      const modsCount = build.mods?.length || 0;
+      const versionText = build.gameVersion || '—';
+      const loaderText = loaderDisplayName(build.loader);
+      const desc = build.description ? escapeHtml(build.description) : '';
+      const updated = build.updatedAt ? formatDate(build.updatedAt) : '';
+      return `
+      <article class="build-card" data-build-id="${escapeHtml(build.id)}">
+        <div class="build-card-header">
+          <div class="build-card-icon"><svg><use href="#i-layers"/></svg></div>
+          <div class="build-card-meta">
+            <div class="build-card-name">${escapeHtml(build.name)}</div>
+            <div class="build-card-sub">
+              <span class="build-tag loader ${loaderClass}">${escapeHtml(loaderText)}</span>
+              <span class="build-tag version">${escapeHtml(versionText)}</span>
+              <span class="build-tag mods">${modsCount} мод${modsCount === 1 ? '' : modsCount < 5 ? 'а' : 'ов'}</span>
+            </div>
+          </div>
+        </div>
+        ${desc ? `<div class="build-card-desc">${desc}</div>` : ''}
+        <div class="build-card-actions">
+          <button class="btn btn-primary btn-sm" data-action="build-install" data-build-id="${escapeHtml(build.id)}">
+            <svg><use href="#i-play"/></svg> Установить
+          </button>
+          <button class="btn btn-ghost btn-sm" data-action="build-edit" data-build-id="${escapeHtml(build.id)}">
+            <svg><use href="#i-terminal"/></svg> Изменить
+          </button>
+          <button class="btn btn-ghost btn-sm" data-action="build-export-mrpack" data-build-id="${escapeHtml(build.id)}">
+            <svg><use href="#i-download"/></svg> .mrpack
+          </button>
+          <button class="btn btn-ghost btn-sm" data-action="build-export-zip" data-build-id="${escapeHtml(build.id)}">
+            <svg><use href="#i-folder"/></svg> .zip
+          </button>
+          <button class="btn btn-ghost btn-sm" data-action="build-duplicate" data-build-id="${escapeHtml(build.id)}" title="Дублировать сборку">
+            <svg><use href="#i-copy"/></svg> Копия
+          </button>
+          <button class="icon-mini danger" data-action="build-delete" data-build-id="${escapeHtml(build.id)}" title="Удалить сборку">
+            <svg><use href="#i-trash"/></svg>
+          </button>
+        </div>
+        ${updated ? `<div style="font-size:10.5px;color:var(--muted-2);margin-top:6px;">Обновлено: ${escapeHtml(updated)}</div>` : ''}
+      </article>`;
+    })
+    .join('');
+}
+
+async function openBuildModal(build = null) {
+  const editing = Boolean(build);
+  state.buildEditingId = editing ? build.id : null;
+  state.buildSearchQuery = '';
+  state.buildSearchSource = 'modrinth';
+  state.buildSearchLoader = editing ? (build.loader || '') : '';
+  state.buildSearchVersion = editing ? (build.gameVersion || '') : '';
+  state.buildSearchOffset = 0;
+  state.buildSearchResults = [];
+  state.buildSelectedMods = editing ? (build.mods || []).map((m) => ({ ...m })) : [];
+
+  const overlay = openModal(
+    `
+    <div class="modal-head">
+      <div>
+        <h2>${editing ? 'Изменить сборку' : 'Новая сборка'}</h2>
+        <p>${editing ? 'Настройте моды, версию и загрузчик.' : 'Создайте свою сборку модов: выберите версию, загрузчик и добавьте моды.'}</p>
+      </div>
+      <button class="modal-close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="build-modal-tabs" role="tablist">
+        <button class="build-modal-tab active" data-build-tab="general" role="tab" aria-selected="true">Общее</button>
+        <button class="build-modal-tab" data-build-tab="mods" role="tab" aria-selected="false">Моды</button>
+      </div>
+
+      <div class="build-modal-panel active" data-build-panel="general" role="tabpanel">
+        <div class="build-form-grid">
+          <div class="input-group">
+            <label class="field-label" for="build-name">Название</label>
+            <input id="build-name" type="text" maxlength="60" placeholder="Моя сборка" value="${editing ? escapeHtml(build.name) : ''}" autocomplete="off" />
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="build-loader">Загрузчик</label>
+            <select id="build-loader">
+              <option value="fabric" ${editing && build.loader === 'fabric' ? 'selected' : ''}>Fabric</option>
+              <option value="forge" ${editing && build.loader === 'forge' ? 'selected' : ''}>Forge</option>
+              <option value="neoforge" ${editing && build.loader === 'neoforge' ? 'selected' : ''}>NeoForge</option>
+              <option value="optifine" ${editing && build.loader === 'optifine' ? 'selected' : ''}>OptiFine</option>
+              <option value="vanilla" ${editing && build.loader === 'vanilla' ? 'selected' : ''}>Vanilla</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="build-game-version">Версия игры</label>
+            <input id="build-game-version" type="text" list="build-versions-list" placeholder="1.21.8" value="${editing ? escapeHtml(build.gameVersion || '') : ''}" autocomplete="off" spellcheck="false" />
+            <datalist id="build-versions-list">${(state.versions || []).filter((v) => v.type === 'release').slice(0, 60).map((v) => `<option value="${escapeHtml(v.id)}"></option>`).join('')}</datalist>
+            <p class="hint">Например: 1.21.8, 1.20.6, 1.19.4 — можно выбрать из списка или вписать вручную</p>
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="build-loader-version">Версия загрузчика</label>
+            <input id="build-loader-version" type="text" placeholder="Необязательно — последняя" value="${editing ? escapeHtml(build.loaderVersion || '') : ''}" autocomplete="off" spellcheck="false" />
+            <p class="hint">Пусто — установится последняя подходящая для версии игры</p>
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="build-desc">Описание</label>
+            <input id="build-desc" type="text" maxlength="200" placeholder="Краткое описание сборки" value="${editing ? escapeHtml(build.description || '') : ''}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="build-modal-panel" data-build-panel="mods" role="tabpanel" hidden>
+        <div class="build-mods-section">
+          <div class="build-mods-header">
+            <span class="build-mods-title">Поиск модов</span>
+            <span class="build-mods-count">${state.buildSelectedMods.length} добавлено</span>
+          </div>
+          <div class="build-mods-search">
+            <label class="search-box" style="flex:1">
+              <svg><use href="#i-search"/></svg>
+              <input id="build-mods-search" type="text" placeholder="Найти мод: JEI, Create, Sodium…" autocomplete="off" />
+            </label>
+            <button class="btn btn-primary btn-sm" id="build-mods-search-btn">
+              <svg><use href="#i-search"/></svg> Найти
+            </button>
+          </div>
+          <div class="build-mods-source-tabs" role="tablist">
+            <button class="build-mods-source-tab active" data-build-source="modrinth" role="tab" aria-selected="true">
+              <span class="mods-source-mark modrinth">MR</span> Modrinth
+            </button>
+            <button class="build-mods-source-tab" data-build-source="curseforge" role="tab" aria-selected="false">
+              <span class="mods-source-mark curseforge">CF</span> CurseForge
+            </button>
+          </div>
+          <div class="build-mods-filters">
+            <div class="build-mods-filter">
+              <label>Загрузчик</label>
+              <select id="build-mods-loader-filter">
+                <option value="">Любой</option>
+                <option value="fabric">Fabric</option>
+                <option value="forge">Forge</option>
+                <option value="neoforge">NeoForge</option>
+                <option value="quilt">Quilt</option>
+              </select>
+            </div>
+            <div class="build-mods-filter">
+              <label>Версия игры</label>
+              <input id="build-mods-version-filter" type="text" placeholder="1.21.8" value="${escapeHtml(state.buildSearchVersion)}" />
+            </div>
+          </div>
+          <div class="build-mods-results" id="build-mods-results"></div>
+          <button class="btn btn-ghost btn-sm" id="build-mods-load-more" hidden>Показать ещё</button>
+        </div>
+        <div class="build-selected-mods">
+          <div class="build-selected-mods-title">Выбранные моды (${state.buildSelectedMods.length})</div>
+          <div class="build-selected-mods-list" id="build-selected-mods-list"></div>
+        </div>
+      </div>
+
+      <p class="error-text" id="build-error"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="build-cancel">Отмена</button>
+        <button class="btn btn-primary" id="build-submit">${editing ? 'Сохранить' : 'Создать сборку'}</button>
+      </div>
+    </div>`,
+    {
+      className: 'build-modal',
+      onMount(root) {
+        const errorEl = $('#build-error', root);
+
+        // Tabs
+        $$('.build-modal-tab', root).forEach((tab) => {
+          tab.addEventListener('click', () => {
+            $$('.build-modal-tab', root).forEach((t) => {
+              t.classList.remove('active');
+              t.setAttribute('aria-selected', 'false');
+            });
+            $$('.build-modal-panel', root).forEach((p) => (p.hidden = true));
+            tab.classList.add('active');
+            tab.setAttribute('aria-selected', 'true');
+            const panel = $(`.build-modal-panel[data-build-panel="${tab.dataset.buildTab}"]`, root);
+            if (panel) panel.hidden = false;
+          });
+        });
+
+        // Source tabs
+        $$('.build-mods-source-tab', root).forEach((tab) => {
+          tab.addEventListener('click', () => {
+            state.buildSearchSource = tab.dataset.buildSource;
+            $$('.build-mods-source-tab', root).forEach((t) => {
+              t.classList.toggle('active', t === tab);
+              t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+            });
+            state.buildSearchOffset = 0;
+            state.buildSearchResults = [];
+            searchBuildMods(root);
+          });
+        });
+
+        // Loader filter
+        const loaderFilter = $('#build-mods-loader-filter', root);
+        loaderFilter?.addEventListener('change', () => {
+          state.buildSearchLoader = loaderFilter.value;
+          state.buildSearchOffset = 0;
+          state.buildSearchResults = [];
+          searchBuildMods(root);
+        });
+
+        // Version filter
+        const versionFilter = $('#build-mods-version-filter', root);
+        versionFilter?.addEventListener('input', () => {
+          state.buildSearchVersion = versionFilter.value.trim();
+        });
+        versionFilter?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            state.buildSearchOffset = 0;
+            state.buildSearchResults = [];
+            searchBuildMods(root);
+          }
+        });
+
+        // Search
+        const searchInput = $('#build-mods-search', root);
+        searchInput?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            state.buildSearchQuery = searchInput.value.trim();
+            state.buildSearchOffset = 0;
+            state.buildSearchResults = [];
+            searchBuildMods(root);
+          }
+        });
+        $('#build-mods-search-btn', root)?.addEventListener('click', () => {
+          state.buildSearchQuery = searchInput?.value.trim() || '';
+          state.buildSearchOffset = 0;
+          state.buildSearchResults = [];
+          searchBuildMods(root);
+        });
+
+        // Load more
+        $('#build-mods-load-more', root)?.addEventListener('click', () => searchBuildMods(root, true));
+
+        // Sync general tab inputs
+        const nameInput = $('#build-name', root);
+        const loaderSelect = $('#build-loader', root);
+        const versionInput = $('#build-game-version', root);
+        const loaderVersionInput = $('#build-loader-version', root);
+        const descInput = $('#build-desc', root);
+
+        if (editing) {
+          state.buildSearchLoader = build.loader || '';
+          state.buildSearchVersion = build.gameVersion || '';
+          loaderFilter.value = build.loader || '';
+          versionFilter.value = build.gameVersion || '';
+        }
+
+        // Render selected mods
+        renderSelectedMods(root);
+
+        $('#build-cancel', root).addEventListener('click', closeModal);
+        $('#build-submit', root).addEventListener('click', async () => {
+          const name = nameInput.value.trim();
+          if (!name) {
+            errorEl.textContent = 'Укажите название сборки';
+            return;
+          }
+          const gameVersion = versionInput.value.trim();
+          if (!gameVersion) {
+            errorEl.textContent = 'Укажите версию игры';
+            return;
+          }
+          const loader = loaderSelect.value;
+          const description = descInput.value.trim();
+
+          const patch = {
+            name,
+            gameVersion,
+            loader,
+            loaderVersion: loaderVersionInput?.value.trim() || null,
+            description,
+            mods: state.buildSelectedMods,
+          };
+
+          $('#build-submit', root).disabled = true;
+          $('#build-submit', root).textContent = editing ? 'Сохраняем…' : 'Создаём…';
+
+          try {
+            if (editing) {
+              await api.buildsUpdate(state.buildEditingId, patch);
+            } else {
+              await api.buildsCreate(patch);
+            }
+            closeModal();
+            await loadBuilds();
+            toast(editing ? 'Сборка обновлена' : 'Сборка создана', name);
+            if (state.page !== 'builds') navigate('builds');
+          } catch (err) {
+            errorEl.textContent = err.message || 'Не удалось сохранить сборку';
+            $('#build-submit', root).disabled = false;
+            $('#build-submit', root).textContent = editing ? 'Сохранить' : 'Создать сборку';
+          }
+        });
+
+        // Initial search if editing
+        if (editing && build.gameVersion) {
+          searchBuildMods(root);
+        }
+      },
+    },
+  );
+  return overlay;
+}
+
+async function searchBuildMods(root, append = false) {
+  const resultsEl = $('#build-mods-results', root);
+  const loadMoreBtn = $('#build-mods-load-more', root);
+  const searchBtn = $('#build-mods-search-btn', root);
+
+  if (!append) {
+    resultsEl.innerHTML = '<div class="mods-skeleton"></div><div class="mods-skeleton"></div><div class="mods-skeleton"></div>';
+    loadMoreBtn.hidden = true;
+  }
+  searchBtn.disabled = true;
+  searchBtn.textContent = 'Поиск…';
+
+  try {
+    const result = await api.buildsSearchMods({
+      query: state.buildSearchQuery,
+      gameVersion: state.buildSearchVersion,
+      loader: state.buildSearchLoader,
+      source: state.buildSearchSource,
+      limit: 20,
+      offset: state.buildSearchOffset,
+    });
+
+    if (!append) state.buildSearchResults = [];
+    if (result.ok && result.mods) {
+      state.buildSearchResults.push(...result.mods);
+      state.buildSearchOffset += result.mods.length;
+      const total = Number(result.total || 0);
+      loadMoreBtn.hidden = !(result.mods.length >= 20 && (!total || state.buildSearchOffset < total));
+    }
+
+    renderBuildModsResults(root);
+  } catch (err) {
+    resultsEl.innerHTML = `<div class="installed-empty" style="grid-column:1/-1"><svg><use href="#i-warning"/></svg><span>Ошибка поиска: ${escapeHtml(err.message)}</span></div>`;
+  } finally {
+    searchBtn.disabled = false;
+    searchBtn.innerHTML = '<svg><use href="#i-search"/></svg> Найти';
+  }
+}
+
+function renderBuildModsResults(root) {
+  const resultsEl = $('#build-mods-results', root);
+  if (!resultsEl) return;
+
+  const selectedIds = new Set(state.buildSelectedMods.map((m) => m.projectId));
+
+  if (!state.buildSearchResults.length) {
+    resultsEl.innerHTML = '<div class="installed-empty" style="grid-column:1/-1"><svg><use href="#i-mod"/></svg><span>Моды не найдены. Попробуйте другие фильтры.</span></div>';
+    return;
+  }
+
+  resultsEl.innerHTML = state.buildSearchResults
+    .map((mod) => {
+      const isSelected = selectedIds.has(mod.projectId);
+      const iconHtml = mod.icon
+        ? `<img src="${escapeHtml(mod.icon)}" alt="" loading="lazy" />`
+        : '<svg><use href="#i-mod"/></svg>';
+      const sourceTag = mod.source === 'curseforge' ? 'CF' : 'MR';
+      const sourceClass = mod.source === 'curseforge' ? 'tag-amber' : 'tag-violet';
+      return `
+      <div class="build-mod-result ${isSelected ? 'selected' : ''}" data-project-id="${escapeHtml(mod.projectId)}">
+        <div class="build-mod-result-icon">${iconHtml}</div>
+        <div class="build-mod-result-info">
+          <div class="build-mod-result-name">${escapeHtml(mod.title)}</div>
+          <div class="build-mod-result-meta">by ${escapeHtml(mod.author || '—')} · ${mod.downloads ? `${mod.downloads.toLocaleString()} скачиваний` : ''}</div>
+        </div>
+        <div class="build-mod-result-version">
+          <span class="tag ${sourceClass}">${sourceTag}</span>
+        </div>
+        <div class="build-mod-result-actions">
+          ${isSelected
+            ? `<button class="btn btn-ghost btn-sm" data-build-mod-action="remove" data-project-id="${escapeHtml(mod.projectId)}">Убрать</button>`
+            : `<button class="btn btn-primary btn-sm" data-build-mod-action="add" data-project-id="${escapeHtml(mod.projectId)}">Добавить</button>`
+          }
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  // Add mod actions
+  $$('[data-build-mod-action="add"]', resultsEl).forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const projectId = btn.dataset.projectId;
+      const mod = state.buildSearchResults.find((m) => m.projectId === projectId);
+      if (!mod) return;
+      // Fetch versions for this mod
+      await addModToBuild(mod, root);
+    });
+  });
+  $$('[data-build-mod-action="remove"]', resultsEl).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const projectId = btn.dataset.projectId;
+      state.buildSelectedMods = state.buildSelectedMods.filter((m) => m.projectId !== projectId);
+      renderSelectedMods(root);
+      renderBuildModsResults(root);
+    });
+  });
+}
+
+async function addModToBuild(mod, root) {
+  const errorEl = $('#build-error', root);
+  errorEl.textContent = '';
+
+  try {
+    const versionsResult = await api.buildsModVersions({
+      projectId: mod.projectId,
+      gameVersion: state.buildSearchVersion,
+      loader: state.buildSearchLoader,
+      source: state.buildSearchSource,
+    });
+
+    if (!versionsResult.ok || !versionsResult.versions?.length) {
+      errorEl.textContent = 'Для этого мода нет совместимых версий';
+      return;
+    }
+
+    // Pick the best version (first release, or first available)
+    let selectedFile = versionsResult.versions.find((v) => v.releaseType === 1) || versionsResult.versions[0];
+
+    // For Modrinth, find the primary file
+    if (mod.source === 'modrinth' && selectedFile.files) {
+      const primaryFile = selectedFile.files.find((f) => f.primary) || selectedFile.files[0];
+      if (primaryFile) {
+        selectedFile = {
+          ...selectedFile,
+          fileName: primaryFile.filename,
+          downloadUrl: primaryFile.url,
+          sha1: primaryFile.hashes?.sha1,
+          size: primaryFile.size,
+        };
+      }
+    }
+
+    // For CurseForge, the file info is already in the list
+    if (mod.source === 'curseforge') {
+      selectedFile = {
+        ...selectedFile,
+        fileName: selectedFile.fileName,
+        downloadUrl: selectedFile.downloadUrl,
+        sha1: undefined,
+        size: selectedFile.fileLength,
+      };
+    }
+
+    state.buildSelectedMods.push({
+      projectId: mod.projectId,
+      source: mod.source,
+      title: mod.title,
+      icon: mod.icon,
+      selectedFile: {
+        fileName: selectedFile.fileName,
+        downloadUrl: selectedFile.downloadUrl,
+        sha1: selectedFile.sha1,
+        size: selectedFile.size,
+        fileLength: selectedFile.fileLength,
+      },
+    });
+
+    renderSelectedMods(root);
+    renderBuildModsResults(root);
+  } catch (err) {
+    errorEl.textContent = err.message || 'Не удалось добавить мод';
+  }
+}
+
+function renderSelectedMods(root) {
+  const listEl = $('#build-selected-mods-list', root);
+  const countEl = root ? $('.build-mods-count', root) : null;
+  if (countEl) countEl.textContent = `${state.buildSelectedMods.length} добавлено`;
+
+  if (!listEl) return;
+
+  if (!state.buildSelectedMods.length) {
+    listEl.innerHTML = '<div style="color:var(--muted-2);font-size:12px;padding:12px;text-align:center">Модов пока нет. Перейдите на вкладку «Моды» и добавьте их.</div>';
+    return;
+  }
+
+  listEl.innerHTML = state.buildSelectedMods
+    .map((mod) => {
+      const iconHtml = mod.icon
+        ? `<img src="${escapeHtml(mod.icon)}" alt="" loading="lazy" />`
+        : '<svg><use href="#i-mod"/></svg>';
+      const file = mod.selectedFile;
+      const fileName = file?.fileName || '—';
+      return `
+      <div class="build-selected-mod-item" data-project-id="${escapeHtml(mod.projectId)}">
+        <div class="build-selected-mod-icon">${iconHtml}</div>
+        <div class="build-selected-mod-info">
+          <div class="build-selected-mod-name">${escapeHtml(mod.title)}</div>
+          <div class="build-selected-mod-version">${escapeHtml(fileName)}</div>
+        </div>
+        <button class="build-selected-mod-remove" data-build-mod-remove="${escapeHtml(mod.projectId)}" title="Удалить мод">
+          <svg><use href="#i-trash"/></svg>
+        </button>
+      </div>`;
+    })
+    .join('');
+
+  $$('[data-build-mod-remove]', listEl).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const projectId = btn.dataset.buildModRemove;
+      state.buildSelectedMods = state.buildSelectedMods.filter((m) => m.projectId !== projectId);
+      renderSelectedMods(root);
+      renderBuildModsResults(root);
+    });
+  });
+}
+
+/* Export build */
+async function exportBuild(buildId, format) {
+  const build = state.builds.find((b) => b.id === buildId);
+  if (!build) return;
+
+  const suggestedName = `${build.name.replace(/[^a-zA-Z0-9а-яА-ЯёЁ0-9_-]/g, '_')}.${format === 'mrpack' ? 'mrpack' : 'zip'}`;
+
+  const result = await api.pickSaveFile({
+    suggestedName,
+    filters: [{ name: format === 'mrpack' ? 'Modrinth Pack' : 'ZIP Archive', extensions: [format === 'mrpack' ? 'mrpack' : 'zip'] }],
+  });
+
+  if (result.canceled || !result.filePath) return;
+
+  // Show export progress modal
+  const progressOverlay = openModal(
+    `
+    <div class="modal-head">
+      <div><h2>Экспорт в .${format}</h2></div>
+      <button class="modal-close" disabled><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="export-progress" id="export-progress">
+        <div class="export-progress-head"><span>Подготовка…</span><span>0%</span></div>
+        <div class="export-progress-bar"><div class="export-progress-fill" id="export-progress-fill"></div></div>
+        <div class="export-progress-status" id="export-progress-status">Инициализация…</div>
+      </div>
+    </div>`,
+    { className: 'export-modal', onClose: () => {} },
+  );
+
+  const unsub = api.onBuildExportProgress((payload) => {
+    if (payload.buildId !== buildId) return;
+    const fill = $('#export-progress-fill', progressOverlay);
+    const status = $('#export-progress-status', progressOverlay);
+    const head = $('.export-progress-head', progressOverlay);
+    if (fill) fill.style.width = `${payload.percent || 0}%`;
+    if (status) status.textContent = payload.message || '';
+    if (head) head.innerHTML = `<span>${escapeHtml(payload.stage)}</span><span>${payload.percent || 0}%</span>`;
+    if (payload.stage === 'done') {
+      unsub();
+      closeModal();
+      toast('Экспорт завершён', `Сборка сохранена в ${escapeHtml(payload.path)}`, 'success');
+    }
+    if (payload.stage === 'error') {
+      unsub();
+      toast('Ошибка экспорта', payload.message, 'error');
+    }
+  });
+
+  try {
+    if (format === 'mrpack') {
+      await api.buildsExportMrpack(buildId, result.filePath);
+    } else {
+      await api.buildsExportZip(buildId, result.filePath);
+    }
+  } catch (err) {
+    unsub();
+    closeModal();
+    toast('Ошибка экспорта', err.message, 'error');
+  }
+}
+
+/* Install build */
+async function installBuild(buildId) {
+  const build = state.builds.find((b) => b.id === buildId);
+  if (!build) return;
+
+  // Show install progress toast-like panel
+  const progressEl = document.createElement('div');
+  progressEl.className = 'build-install-progress';
+  progressEl.innerHTML = `
+    <div class="build-install-progress-head"><span>Установка сборки «${escapeHtml(build.name)}»</span><span>0%</span></div>
+    <div class="build-install-progress-bar"><div class="build-install-progress-fill" id="build-install-progress-fill"></div></div>
+    <div class="build-install-progress-status" id="build-install-progress-status">Подготовка…</div>
+  `;
+  document.body.appendChild(progressEl);
+
+  const unsub = api.onBuildInstallProgress((payload) => {
+    if (payload.pack !== build.name) return;
+    const fill = $('#build-install-progress-fill');
+    const status = $('#build-install-progress-status');
+    const head = $('.build-install-progress-head', progressEl);
+    if (fill) fill.style.width = `${payload.percent || 0}%`;
+    if (status) status.textContent = payload.message || '';
+    if (head) head.innerHTML = `<span>Установка «${escapeHtml(payload.pack)}»</span><span>${payload.percent || 0}%</span>`;
+    if (payload.stage === 'done') {
+      unsub();
+      progressEl.remove();
+      toast('Сборка установлена', `Создан профиль «${escapeHtml(payload.pack)}»`, 'success');
+      navigate('instances');
+      loadBuilds();
+    }
+    if (payload.stage === 'error') {
+      unsub();
+      progressEl.remove();
+      toast('Ошибка установки', payload.message || payload.error, 'error');
+    }
+  });
+
+  api.onBuildInstallError((payload) => {
+    if (payload.pack !== build.name) return;
+    unsub();
+    progressEl.remove();
+    toast('Ошибка установки', payload.error, 'error');
+  });
+
+  await api.buildsInstall(buildId);
+}
+
+/* Delete build */
+function confirmDeleteBuild(buildId) {
+  const build = state.builds.find((b) => b.id === buildId);
+  if (!build) return;
+  openConfirm({
+    title: 'Удалить сборку?',
+    text: `Сборка <strong>${escapeHtml(build.name)}</strong> будет удалена безвозвратно.`,
+    confirmLabel: 'Удалить',
+    onConfirm: async () => {
+      await api.buildsDelete(buildId);
+      await loadBuilds();
+      toast('Сборка удалена', build.name);
+    },
+  });
+}
+
+/* Duplicate build */
+async function duplicateBuild(buildId) {
+  const build = state.builds.find((b) => b.id === buildId);
+  if (!build) return;
+  await api.buildsDuplicate(buildId);
+  await loadBuilds();
+  toast('Сборка дублирована', `${build.name} (копия)`);
+}
+
 /* ------------------------------------------------------------------ bedrock */
 function renderBedrock() {
   const stateBed = state.bedrock;
@@ -3334,6 +4045,24 @@ async function handleAction(action, element) {
         toast('Установка отменяется', 'Завершаем текущий файл…', 'info', 3000);
       }
       break;
+    case 'build-install':
+      installBuild(element.dataset.buildId);
+      break;
+    case 'build-edit':
+      openBuildModal(state.builds.find((b) => b.id === element.dataset.buildId));
+      break;
+    case 'build-export-mrpack':
+      exportBuild(element.dataset.buildId, 'mrpack');
+      break;
+    case 'build-export-zip':
+      exportBuild(element.dataset.buildId, 'zip');
+      break;
+    case 'build-delete':
+      confirmDeleteBuild(element.dataset.buildId);
+      break;
+    case 'build-duplicate':
+      duplicateBuild(element.dataset.buildId);
+      break;
     default:
       break;
   }
@@ -3360,6 +4089,9 @@ function navigate(page) {
   }
   if (page === 'skins') {
     loadSkinLibrary().catch(() => {});
+  }
+  if (page === 'builds') {
+    loadBuilds();
   }
 }
 
@@ -3404,6 +4136,9 @@ function bindEvents() {
   // instances
   $('#instance-create-btn')?.addEventListener('click', () => openInstanceModal(null));
   $('#chip-instance-btn')?.addEventListener('click', () => navigate('instances'));
+
+  // builds
+  $('#build-create-btn')?.addEventListener('click', () => openBuildModal(null));
 
   // bedrock
   $('#bedrock-refresh')?.addEventListener('click', () => loadBedrock());

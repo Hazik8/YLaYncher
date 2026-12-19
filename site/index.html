@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Y LaYncher — лаунчер Minecraft Java Edition</title>
-  <meta name="description" content="Y LaYncher — лаунчер Minecraft: Java Edition для Windows. Устанавливайте vanilla, Fabric, Forge, NeoForge и OptiFine, создавайте отдельные игровые профили (Instances) с собственными мирами и модами, обновляйтесь автоматически, редактируйте скины и управляйте настройками." />
+  <meta name="description" content="Y LaYncher — лаунчер Minecraft: Java Edition для Windows. Устанавливайте vanilla, Fabric, Forge, NeoForge и OptiFine, создавайте отдельные игровые профили (Instances), собирайте свои модпаки в редакторе сборок с экспортом в .mrpack, обновляйтесь автоматически, редактируйте скины и управляйте настройками." />
   <meta name="theme-color" content="#07100d" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Y LaYncher — лаунчер Minecraft Java Edition" />
-  <meta property="og:description" content="Vanilla, Fabric, Forge, NeoForge и OptiFine; игровые профили (Instances); каталог модов; редактор скинов; Microsoft и офлайн-аккаунты; автоматическое обновление и Java." />
+  <meta property="og:description" content="Vanilla, Fabric, Forge, NeoForge и OptiFine; игровые профили (Instances); редактор сборок с экспортом в .mrpack; каталог модов; редактор скинов; Microsoft и офлайн-аккаунты; автоматическое обновление и Java." />
   <meta property="og:image" content="assets/icon.png" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="apple-touch-icon" href="assets/icon.png" />
@@ -74,6 +74,8 @@
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4l-3 16"/></symbol>
     <symbol id="i-pixel" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   </svg>
 
   <header class="site-header" id="top">
@@ -124,7 +126,7 @@
         </div>
         <p class="lead">
           Устанавливайте vanilla-версии Minecraft, Fabric, Forge, NeoForge и OptiFine. Держите
-          несколько игровых профилей с отдельными мирами и модами, обновляйтесь в один клик,
+          несколько игровых профилей с отдельными мирами и модами, собирайте свои модпаки в редакторе сборок и экспортируйте их в .mrpack, обновляйтесь в один клик,
           храните коллекцию скинов и надевайте их в один клик — всё в одном лаунчере с автоматической установкой Java.
         </p>
 
@@ -197,6 +199,7 @@
                 <button type="button" data-demo-tab="versions" role="tab" aria-selected="false"><svg><use href="#i-cube"/></svg> Версии</button>
                 <button type="button" data-demo-tab="instances" role="tab" aria-selected="false"><svg><use href="#i-list"/></svg> Профили</button>
                 <button type="button" data-demo-tab="mods" role="tab" aria-selected="false"><svg><use href="#i-mod"/></svg> Моды</button>
+                <button type="button" data-demo-tab="builds" role="tab" aria-selected="false"><svg><use href="#i-layers"/></svg> Сборки</button>
                 <button type="button" data-demo-tab="skins" role="tab" aria-selected="false"><svg><use href="#i-user"/></svg> Скины</button>
                 <button type="button" data-demo-tab="settings" role="tab" aria-selected="false"><svg><use href="#i-gear"/></svg> Настройки</button>
               </div>
@@ -270,6 +273,16 @@
                 <div class="lw-mod-row"><span class="lw-mod-icon"><svg><use href="#i-mod"/></svg></span><span><strong>Совместимые моды</strong><small>Фильтр по версии игры</small></span><em>Fabric · Quilt</em></div>
                 <div class="lw-mod-row"><span class="lw-mod-icon violet"><svg><use href="#i-cube"/></svg></span><span><strong>Установленные</strong><small>Включайте и отключайте моды</small></span><em>Вкл / Выкл</em></div>
                 <p class="lw-note">Для CurseForge нужен личный API-ключ.</p>
+              </div>
+
+              <div class="lw-panel" data-demo-panel="builds" hidden>
+                <div class="lw-subhead"><span>Редактор сборок</span><span class="lw-mini"><svg><use href="#i-plus"/></svg></span></div>
+                <div class="lw-version-list">
+                  <div class="lw-version"><span class="lw-v-dot"></span><strong>Моя сборка</strong><small>1.21.8 · Fabric</small><em>18 мод.</em></div>
+                  <div class="lw-version"><span class="lw-v-dot violet"></span><strong>Выживание+</strong><small>1.20.6 · Forge</small><em>.mrpack</em></div>
+                  <div class="lw-version"><span class="lw-v-dot cyan"></span><strong>Лёгкая</strong><small>1.21.4 · NeoForge</small><em>.zip</em></div>
+                </div>
+                <p class="lw-note">Выберите моды с фиксацией версий, экспортируйте в .mrpack или установите в новый профиль.</p>
               </div>
 
               <div class="lw-panel" data-demo-panel="skins" hidden>
@@ -390,6 +403,13 @@
           <div class="feature-chips"><span>Отдельные saves/mods</span><span>Своя версия</span><span>Дублирование</span><span>Настройки на профиль</span></div>
         </article>
 
+        <article class="feature-card feature-wide">
+          <div class="feature-icon violet"><svg><use href="#i-layers"/></svg></div>
+          <h3>Редактор сборок (Build Editor)</h3>
+          <p>Собирайте свои модпаки без сторонних программ: выберите версию игры, загрузчик (Fabric, Forge, NeoForge, OptiFine или Vanilla), найдите моды в Modrinth и CurseForge и добавьте их с фиксацией конкретных версий файлов. Готовую сборку экспортируйте в <strong>.mrpack</strong> или <strong>.zip</strong>, чтобы передать друзьям, загрузить на сервер, или устанавливайте одним кликом — в новый игровой профиль со всеми модами и загрузчиком.</p>
+          <div class="feature-chips"><span>Свои модпаки</span><span>Экспорт .mrpack / .zip</span><span>Установка в профиль</span><span>Фиксация версий модов</span></div>
+        </article>
+
         <article class="feature-card">
           <div class="feature-icon cyan"><svg><use href="#i-cube"/></svg></div>
           <h3>Bedrock Edition</h3>
@@ -456,7 +476,7 @@
           <p class="eyebrow"><span class="live-dot"></span> Скриншоты</p>
           <h2>Лаунчер <span class="grad-text">изнутри</span></h2>
         </div>
-        <p class="section-sub">Настоящие кадры текущей версии: главная, версии, профили, моды, скины, Bedrock и настройки.</p>
+        <p class="section-sub">Настоящие кадры текущей версии: главная, версии, профили, моды, редактор сборок, скины, Bedrock и настройки.</p>
       </div>
 
       <div class="shots-grid">
@@ -493,8 +513,8 @@
           <figcaption><strong>Bedrock</strong><span>Установщик Mojang, запуск и папка миров</span></figcaption>
         </figure>
         <figure class="shot-card">
-          <img src="assets/screenshots/launcher-server.jpg" alt="Свой сервер Minecraft" loading="lazy" />
-          <figcaption><strong>Свой сервер</strong><span>server.jar, настройки и консоль сервера</span></figcaption>
+          <img src="assets/screenshots/launcher-builds.jpg" alt="Редактор сборок модов" loading="lazy" />
+          <figcaption><strong>Редактор сборок</strong><span>Свои модпаки, экспорт в .mrpack и установка в профиль</span></figcaption>
         </figure>
         <figure class="shot-card shot-wide">
           <img src="assets/screenshots/launcher-settings.jpg" alt="Настройки лаунчера" loading="lazy" />
@@ -621,6 +641,11 @@
           <details class="faq-item">
             <summary>Можно ли играть с модами?<svg><use href="#i-chevron"/></svg></summary>
             <p>Да. В каталоге можно искать моды в Modrinth и CurseForge с фильтрами по версии игры и загрузчику, а на вкладке «Сборки модов» — готовые модпаки: они устанавливаются в отдельный игровой профиль со всеми модами, конфигами и нужным загрузчиком. Сам лаунчер устанавливает Fabric, Forge, NeoForge и OptiFine; Quilt можно выбрать для поиска модов, если соответствующий профиль уже подготовлен. Для поиска и установки через CurseForge нужен API-ключ.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Что такое редактор сборок?<svg><use href="#i-chevron"/></svg></summary>
+            <p>Новая вкладка «Сборки»: вы выбираете версию игры и загрузчик (Fabric, Forge, NeoForge, OptiFine или Vanilla), ищете моды в Modrinth или CurseForge и добавляете их в свою сборку — с фиксацией конкретных версий файлов. Готовую сборку можно экспортировать в <code>.mrpack</code> (формат Modrinth) или обычный <code>.zip</code> и передать друзьям или загрузить на сервер. А кнопка «Установить» создаёт новый игровой профиль, ставит нужную версию Minecraft и загрузчик и скачивает все моды в его папку <code>mods</code>.</p>
           </details>
 
           <details class="faq-item">

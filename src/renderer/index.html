@@ -117,6 +117,10 @@
             <svg><use href="#i-mod"/></svg><span>Моды</span>
             <span class="nav-badge" id="nav-mods">0</span>
           </button>
+          <button class="nav-item" data-page="builds">
+            <svg><use href="#i-layers"/></svg><span>Сборки</span>
+            <span class="nav-badge" id="nav-builds">0</span>
+          </button>
           <button class="nav-item" data-page="skins">
             <svg><use href="#i-user"/></svg><span>Скины</span>
           </button>
@@ -649,6 +653,50 @@
           </div>
         </section>
 
+        <!-- ================= BUILDS ================= -->
+        <section class="page" data-page="builds">
+          <div class="page-head builds-head">
+            <div>
+              <p class="eyebrow"><span class="live-dot violet"></span> Редактор сборок</p>
+              <h1 class="page-title">Сборки модов</h1>
+              <p class="page-sub">Создавайте свои сборки: выберите версию, загрузчик и моды. Экспортируйте в .mrpack или .zip, устанавливайте в новый профиль одним кликом.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-primary" id="build-create-btn">
+                <svg><use href="#i-plus"/></svg> Новая сборка
+              </button>
+            </div>
+          </div>
+
+          <div class="builds-layout">
+            <div class="builds-main">
+              <div class="builds-list" id="builds-list"></div>
+              <div class="builds-empty" id="builds-empty" hidden>
+                <svg><use href="#i-layers"/></svg>
+                <p>Сборок пока нет. Нажмите «Новая сборка», чтобы создать свою.</p>
+              </div>
+            </div>
+
+            <aside class="builds-side">
+              <div class="cat-spot">
+                <div class="cat-peek" style="color:#e8c07a;animation-delay:1.3s" hidden><svg><use href="#cat-head"/></svg></div>
+              <section class="settings-card builds-info-card">
+                <div class="card-head">
+                  <h3><svg><use href="#i-sparkles"/></svg> Как это работает</h3>
+                </div>
+                <ul class="mods-tips">
+                  <li>Сборка — это список модов с зафиксированными версиями файлов, версия игры и загрузчик (Fabric/Forge/NeoForge/OptiFine).</li>
+                  <li>Моды ищутся через Modrinth и CurseForge с фильтрами по версии игры и загрузчику.</li>
+                  <li>Готовую сборку можно экспортировать в <strong>.mrpack</strong> (формат Modrinth) или обычный <strong>.zip</strong> — и передать друзьям или загрузить на сервер.</li>
+                  <li>Кнопка «Установить» создаёт новый игровой профиль, ставит нужную версию Minecraft и загрузчик, скачивает все моды в папку <code>mods</code> профиля.</li>
+                  <li>Для CurseForge нужен API-ключ (на вкладке «Моды» → источник CurseForge).</li>
+                </ul>
+              </section>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <!-- ================= SETTINGS ================= -->
         <section class="page" data-page="settings">
           <div class="page-head">
@@ -819,6 +867,9 @@
         </section>
       </main>
     </div>
+
+    <!-- ================= BUILD EDITOR MODAL ================= -->
+    <div id="build-modal-root"></div>
 
     <section class="console-dock" id="console-dock" hidden>
       <div class="console-head">

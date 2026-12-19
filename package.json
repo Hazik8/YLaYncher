@@ -1,6 +1,6 @@
 {
   "name": "y-layncher",
-  "version": "1.4.10",
+  "version": "1.5.0",
   "description": "Y LaYncher — быстрый и красивый лаунчер Minecraft",
   "main": "src/main/main.js",
   "author": "Y LaYncher",

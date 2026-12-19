@@ -47,6 +47,23 @@ contextBridge.exposeInMainWorld('api', {
   onModpackProgress: subscribe('modpack:progress'),
   onModpackError: subscribe('modpack:error'),
 
+  // Редактор сборок (Build Editor)
+  buildsList: () => ipcRenderer.invoke('builds:list'),
+  buildsGet: (id) => ipcRenderer.invoke('builds:get', { id }),
+  buildsCreate: (build) => ipcRenderer.invoke('builds:create', { build }),
+  buildsUpdate: (id, patch) => ipcRenderer.invoke('builds:update', { id, patch }),
+  buildsDelete: (id) => ipcRenderer.invoke('builds:delete', { id }),
+  buildsDuplicate: (id) => ipcRenderer.invoke('builds:duplicate', { id }),
+  buildsSearchMods: (payload) => ipcRenderer.invoke('builds:search-mods', payload),
+  buildsModVersions: (payload) => ipcRenderer.invoke('builds:mod-versions', payload),
+  buildsExportMrpack: (buildId, outputPath) => ipcRenderer.invoke('builds:export-mrpack', { buildId, outputPath }),
+  buildsExportZip: (buildId, outputPath) => ipcRenderer.invoke('builds:export-zip', { buildId, outputPath }),
+  buildsInstall: (buildId) => ipcRenderer.invoke('builds:install', { buildId }),
+  pickSaveFile: (options) => ipcRenderer.invoke('system:pick-save-file', options),
+  onBuildExportProgress: subscribe('build:export-progress'),
+  onBuildInstallProgress: subscribe('build:install-progress'),
+  onBuildInstallError: subscribe('build:install-error'),
+
   skinsCurrent: () => ipcRenderer.invoke('skins:current'),
   skinsUpload: (payload) => ipcRenderer.invoke('skins:upload', payload),
   skinsList: () => ipcRenderer.invoke('skins:list'),
