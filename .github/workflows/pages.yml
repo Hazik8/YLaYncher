@@ -35,7 +35,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          YL_SITE_URL: ${{ vars.YL_SITE_URL }}
+          YL_SITE_URL: ${{ vars.YL_SITE_URL || 'https://win-stydio.github.io/ylayncher/' }}
         run: node scripts/build-site.mjs
 
       - name: Check that Pages is enabled

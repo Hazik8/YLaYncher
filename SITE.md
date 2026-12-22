@@ -74,7 +74,7 @@ Actions не имеет прав создать Pages-сайт сам (ошиб�
 Run workflow**. Через 1–2 минуты сайт будет доступен по адресу:
 
 ```text
-https://hazik8.github.io/YLaYncher/
+https://win-stydio.github.io/ylayncher/
 ```
 
 Точный адрес показывается в логе шага **Deploy to GitHub Pages**.
