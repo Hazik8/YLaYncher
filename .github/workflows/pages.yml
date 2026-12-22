@@ -1,9 +1,19 @@
 name: Deploy website
 
 on:
-  # Автозапуск отключён: сайт публикуется только вручную —
-  # Actions → Deploy website → Run workflow.
+  # Деплой сайта: вручную (Actions → Deploy website → Run workflow),
+  # автоматически при коммите файлов сайта и при публикации релиза,
+  # чтобы кнопки скачивания (в том числе Lite) не отставали от релизов.
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'site/**'
+      - 'scripts/build-site.mjs'
+      - '.github/workflows/pages.yml'
+  release:
+    types: [published, edited, deleted]
 
 permissions:
   contents: read

@@ -3,10 +3,10 @@
  * Не редактируйте вручную при публикации через GitHub Actions.
  */
 window.YL_CONFIG = {
-  "repo": "Hazik8/YLaYncher",
-  "repoUrl": "https://github.com/Hazik8/YLaYncher",
+  "repo": "Win-Stydio/ylayncher",
+  "repoUrl": "https://github.com/Win-Stydio/ylayncher",
   "siteUrl": "https://win-stydio.github.io/ylayncher/",
-  "fallbackVersion": "v1.5.1",
+  "fallbackVersion": "v1.5.2",
   "releaseFeed": "releases.json",
   "apiBase": ""
 };

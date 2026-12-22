@@ -548,6 +548,16 @@
 
     if (!items.length && isConfigured && !force) items = await loadFromApi();
 
+    // Статический releases.json может отставать от GitHub (старая сборка
+    // сайта, локальный просмотр). Если в нём нет Lite-установщика, а в
+    // GitHub-релизах он уже есть — берём данные из API, иначе кнопка
+    // Lite на сайте так и не появится.
+    const hasLite = (list) => list.some((release) => release.assets.some(isLiteAsset));
+    if (!force && isConfigured && items.length && !hasLite(items)) {
+      const fromApi = await loadFromApi();
+      if (fromApi.length && hasLite(fromApi)) items = fromApi;
+    }
+
     releases = sortReleases(items);
     renderAll();
   }

@@ -1,199 +1,242 @@
 {
-  "generatedAt": "2026-12-16T13:16:04.347Z",
-  "repo": "Hazik8/YLaYncher",
+  "generatedAt": "2026-12-22T17:28:17.118Z",
+  "repo": "Win-Stydio/ylayncher",
   "releases": [
+    {
+      "tag": "v1.5.2",
+      "name": "Y LaYncher v1.5.2",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.5.2",
+      "publishedAt": "2026-12-22T17:24:48Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.5.2\n\n### Добавлено\r\n- **Lite-версия**: отдельный облегчённый установщик (`Y.LaYncher.Lite.Setup.exe`) к тому же релизу. Остаются разделы Главная, Версии, Профили, Моды и Настройки; отключены редактор сборок, Bedrock, библиотека скинов с 3D-просмотром, котики и JVM-аргументы. Автообновление в Lite отключено (иначе полная версия заменила бы Lite), обновление — вручную новым Lite-установщиком со страницы релиза. AppId общий, поэтому аккаунты и профили у полной и Lite-версий одни и те же. Локальная сборка: `npm run dist:lite` → `dist-lite/`.\r\n- Тумблеры видимости разделов в настройках («Навигация»): скрытые разделы убираются из бокового меню и сохраняются между запусками. Главная и Настройки скрыть нельзя.\r\n\r\n### Изменено\r\n- Сайт: убрана отдельная кнопка «Скачать обычную версию» — полная версия уже скачивается кнопками в hero-блоке и карточке последнего релиза. Кнопка Lite теперь всегда ведёт на Lite-установщик последней версии (подхватывается из GitHub Releases автоматически, а не по захардкоженному тегу).\r\n\r\n### Исправлено\r\n- Сайт: хвост файла `site/index.html` заканчивался мусором после `</html>` — очищен.\r\n- Видимость пунктов меню теперь применяется одним механизмом (`applyNavVisibility`): Lite-ограничения, тумблер Bedrock и пользовательские тумблеры навигации не конфликтуют между собой, а переход на скрытый раздел перенаправляет на главную.\n\r\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Lite.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.5.2/Y.LaYncher.Lite.Setup.exe",
+          "size": 84185557,
+          "downloads": 0,
+          "platform": "windows"
+        },
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.5.2/Y.LaYncher.Setup.exe",
+          "size": 84185693,
+          "downloads": 0,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 0
+    },
+    {
+      "tag": "v1.5.1",
+      "name": "Y LaYncher v1.5.1",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.5.1",
+      "publishedAt": "2026-12-19T17:30:11Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.5.1\n\n### Исправлено\r\n- Редактор сборок: вкладка «Моды» в окне создания/редактирования сборки не показывалась (панели переключались атрибутом hidden без класса active) — моды нельзя было добавить в сборку. Исправлено; при первом открытии вкладки «Моды» поиск выполняется автоматически.\r\n- Обновлены скриншоты на сайте: сняты с настоящего интерфейса текущей версии.\n\r\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.5.1/Y.LaYncher.Setup.exe",
+          "size": 84183862,
+          "downloads": 6,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 6
+    },
+    {
+      "tag": "v1.5.0",
+      "name": "Y LaYncher v1.5.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.5.0",
+      "publishedAt": "2026-12-19T17:03:40Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.5.0\n\n### Добавлено\r\n- **Редактор сборок (Build Editor)** — новая вкладка «Сборки» для создания своих модпаков: выбирайте версию игры, загрузчик (Fabric/Forge/NeoForge/OptiFine/Vanilla), ищите моды в Modrinth и CurseForge, добавляйте их в сборку с фиксацией конкретных версий файлов.\r\n- Экспорт сборок в формате **.mrpack** (Modrinth) и обычном **.zip** — для передачи друзьям, загрузки на сервер или установки через лаунчер.\r\n- Установка сборки одним кликом: создаётся новый игровой профиль, автоматически устанавливается нужная версия Minecraft и загрузчик, все моды скачиваются в папку `mods` профиля.\r\n- Дублирование и удаление сборок, редактирование существующих.\r\n- Индикаторы прогресса экспорта и установки сборок.\r\n\r\n### Изменено\r\n- Обновлены скриншоты всех страниц лаунчера в `screenshots/` и галерее на сайте (добавлен скриншот вкладки «Сборки»).\r\n- Сайт: обновлён раздел «Возможности» — добавлена карточка про редактор сборок.\r\n- README: добавлено описание редактор сборок, обновлён список возможностей.\n\r\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.5.0/Y.LaYncher.Setup.exe",
+          "size": 84183845,
+          "downloads": 3,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 3
+    },
+    {
+      "tag": "v1.4.10",
+      "name": "Y LaYncher v1.4.10",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.10",
+      "publishedAt": "2026-12-16T13:18:03Z",
+      "prerelease": false,
+      "body": "## Что нового в v1.4.10\n\n### Удалено\r\n- Свой Minecraft-сервер: раздел «Сервер», страница, IPC и бэкенд запуска server.jar полностью убраны из лаунчера.\n\r\n",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.10/Y.LaYncher.Setup.exe",
+          "size": 84175333,
+          "downloads": 4,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 4
+    },
     {
       "tag": "v1.4.9",
       "name": "Y LaYncher v1.4.9",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.9",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.9",
       "publishedAt": "2026-12-14T20:30:52Z",
       "prerelease": false,
       "body": "## Что нового в v1.4.9\n\n### Добавлено\r\n- Свой Minecraft-сервер: скачивание server.jar с Mojang, настройка server.properties (порт, MOTD, режим, сложность, тип мира, онлайн/офлайн, память), принятие EULA, запуск и остановка, живая консоль с отправкой команд, папка сервера на диске.\n\r\n",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.9/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.9/Y.LaYncher.Setup.exe",
           "size": 84182609,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.4.8",
       "name": "Y LaYncher v1.4.8",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.8",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.8",
       "publishedAt": "2026-12-14T17:15:03Z",
       "prerelease": false,
       "body": "## Что нового в v1.4.8\n\n### Добавлено\n- **3D-просмотр скина** на готовом рендере skinview3d: модель можно вращать перетаскиванием мыши, classic/slim определяется автоматически.\n- **Котики-выглядывалки** — включаются тумблером «Котики» в настройках: котики выглядывают из карточек аккаунта, установленных модов, скинов и блока «О программе». Клик по котику — прыжок и случайная фраза.\n- **Тумблер «Раздел Bedrock»** в настройках: раздел Bedrock можно скрыть из меню (по умолчанию включён).\n\n### Изменено\n- Страница «Скины» обновлена: актуальные скриншоты в репозитории (screenshots/) и в галерее на сайте.\n\n### Исправлено\n- Кодировка текстов раздела Bedrock (кракозябры в UI после восстановления блока).\n\n**Полный список изменений:** https://github.com/Hazik8/YLaYncher/compare/v1.4.7...v1.4.8\n",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.8/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.8/Y.LaYncher.Setup.exe",
           "size": 84175269,
-          "downloads": 1,
+          "downloads": 2,
           "platform": "windows"
         }
       ],
-      "downloads": 1
+      "downloads": 2
     },
     {
       "tag": "v1.4.7",
       "name": "Y LaYncher v1.4.7",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.7",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.7",
       "publishedAt": "2026-12-13T20:22:20Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.6...v1.4.7",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.7/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.7/Y.LaYncher.Setup.exe",
           "size": 82653128,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.4.6",
       "name": "Y LaYncher v1.4.6",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.6",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.6",
       "publishedAt": "2026-12-13T20:13:54Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.5...v1.4.6",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.6/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.6/Y.LaYncher.Setup.exe",
           "size": 82653111,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.4.5",
       "name": "Y LaYncher v1.4.5",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.5",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.5",
       "publishedAt": "2026-12-13T19:45:03Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.4...v1.4.5",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.5/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.5/Y.LaYncher.Setup.exe",
           "size": 82653110,
-          "downloads": 1,
+          "downloads": 2,
           "platform": "windows"
         }
       ],
-      "downloads": 1
+      "downloads": 2
     },
     {
       "tag": "v1.4.4",
       "name": "Y LaYncher v1.4.4",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.4",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.4",
       "publishedAt": "2026-12-13T19:22:46Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.3...v1.4.4",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.4/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.4/Y.LaYncher.Setup.exe",
           "size": 82653612,
-          "downloads": 1,
+          "downloads": 2,
           "platform": "windows"
         }
       ],
-      "downloads": 1
+      "downloads": 2
     },
     {
       "tag": "v1.4.3",
       "name": "Y LaYncher v1.4.3",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.3",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.3",
       "publishedAt": "2026-12-13T16:32:30Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.2...v1.4.3",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.3/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.3/Y.LaYncher.Setup.exe",
           "size": 82652211,
-          "downloads": 3,
+          "downloads": 4,
           "platform": "windows"
         }
       ],
-      "downloads": 3
+      "downloads": 4
     },
     {
       "tag": "v1.4.2",
       "name": "Y LaYncher v1.4.2",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.2",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.2",
       "publishedAt": "2026-12-13T15:28:29Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.1...v1.4.2",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.2/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.2/Y.LaYncher.Setup.exe",
           "size": 82652609,
-          "downloads": 1,
+          "downloads": 2,
           "platform": "windows"
         }
       ],
-      "downloads": 1
+      "downloads": 2
     },
     {
       "tag": "v1.4.1",
       "name": "Y LaYncher v1.4.1",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.1",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.1",
       "publishedAt": "2026-12-13T15:09:51Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.4.0...v1.4.1",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.1/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.1/Y.LaYncher.Setup.exe",
           "size": 82652626,
-          "downloads": 2,
-          "platform": "windows"
-        }
-      ],
-      "downloads": 2
-    },
-    {
-      "tag": "v1.4.0",
-      "name": "Y LaYncher v1.4.0",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.4.0",
-      "publishedAt": "2026-12-13T14:18:58Z",
-      "prerelease": false,
-      "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.3.2...v1.4.0",
-      "assets": [
-        {
-          "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.4.0/Y.LaYncher.Setup.exe",
-          "size": 82652025,
-          "downloads": 2,
-          "platform": "windows"
-        }
-      ],
-      "downloads": 2
-    },
-    {
-      "tag": "v1.3.2",
-      "name": "Y LaYncher v1.3.2",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.3.2",
-      "publishedAt": "2026-12-12T18:59:39Z",
-      "prerelease": false,
-      "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.3.1...v1.3.2",
-      "assets": [
-        {
-          "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.3.2/Y.LaYncher.Setup.exe",
-          "size": 82648020,
           "downloads": 3,
           "platform": "windows"
         }
@@ -201,94 +244,130 @@
       "downloads": 3
     },
     {
+      "tag": "v1.4.0",
+      "name": "Y LaYncher v1.4.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.4.0",
+      "publishedAt": "2026-12-13T14:18:58Z",
+      "prerelease": false,
+      "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.3.2...v1.4.0",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.4.0/Y.LaYncher.Setup.exe",
+          "size": 82652025,
+          "downloads": 3,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 3
+    },
+    {
+      "tag": "v1.3.2",
+      "name": "Y LaYncher v1.3.2",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.3.2",
+      "publishedAt": "2026-12-12T18:59:39Z",
+      "prerelease": false,
+      "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.3.1...v1.3.2",
+      "assets": [
+        {
+          "name": "Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.3.2/Y.LaYncher.Setup.exe",
+          "size": 82648020,
+          "downloads": 4,
+          "platform": "windows"
+        }
+      ],
+      "downloads": 4
+    },
+    {
       "tag": "v1.3.1",
       "name": "Y LaYncher v1.3.1",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.3.1",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.3.1",
       "publishedAt": "2026-12-12T18:53:25Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.3.0...v1.3.1",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.3.1/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.3.1/Y.LaYncher.Setup.exe",
           "size": 82647649,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.3.0",
       "name": "Y LaYncher v1.3.0",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.3.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.3.0",
       "publishedAt": "2026-12-12T18:41:18Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.2.0...v1.3.0",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.3.0/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.3.0/Y.LaYncher.Setup.exe",
           "size": 82646529,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.2.0",
       "name": "Y LaYncher v1.2.0",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.2.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.2.0",
       "publishedAt": "2026-12-12T17:49:30Z",
       "prerelease": false,
       "body": "**Full Changelog**: https://github.com/Hazik8/YLaYncher/compare/v1.1.0...v1.2.0",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.2.0/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.2.0/Y.LaYncher.Setup.exe",
           "size": 82645972,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.1.0",
       "name": "Y.LaYncher 1.1.0",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.1.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.1.0",
       "publishedAt": "2026-12-03T15:20:37Z",
       "prerelease": false,
       "body": "Добавлено:\r\nYL аккаунты",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.1.0/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.1.0/Y.LaYncher.Setup.exe",
           "size": 82330676,
-          "downloads": 2,
+          "downloads": 3,
           "platform": "windows"
         }
       ],
-      "downloads": 2
+      "downloads": 3
     },
     {
       "tag": "v1.0.0",
       "name": "Y.LaYncher 1.0.0",
-      "url": "https://github.com/Hazik8/YLaYncher/releases/tag/v1.0.0",
+      "url": "https://github.com/Win-Stydio/ylayncher/releases/tag/v1.0.0",
       "publishedAt": "2026-11-14T19:10:18Z",
       "prerelease": false,
       "body": "Первый публичный релиз Y.LaYncher.\n\n- Добавлены каталог модов Modrinth и CurseForge с установкой и управлением модами.\n- Добавлен редактор скинов с 3D-предпросмотром и загрузкой для Microsoft-аккаунтов.\n- Улучшены вход через Microsoft и интеграция лаунчера.\n\nWindows x64: скачайте Y.LaYncher.Setup.exe ниже.",
       "assets": [
         {
           "name": "Y.LaYncher.Setup.exe",
-          "url": "https://github.com/Hazik8/YLaYncher/releases/download/v1.0.0/Y.LaYncher.Setup.exe",
+          "url": "https://github.com/Win-Stydio/ylayncher/releases/download/v1.0.0/Y.LaYncher.Setup.exe",
           "size": 82327346,
-          "downloads": 6,
+          "downloads": 7,
           "platform": "windows"
         }
       ],
-      "downloads": 6
+      "downloads": 7
     }
   ]
 }
