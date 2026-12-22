@@ -447,6 +447,9 @@
           <svg><use href="#${platformIcon(asset.platform)}"/></svg>
           ${escapeHtml(platformLabel(asset.platform))}${isLiteAsset(asset) ? ' · Lite' : ''}
         </a>`).join('');
+      const setupDownloads = release.assets
+        .filter((asset) => !isLiteAsset(asset))
+        .reduce((sum, asset) => sum + (asset.downloads || 0), 0);
       const releaseLink = release.url
         ? `<a class="asset-btn" href="${safeUrl(release.url)}" target="_blank" rel="noopener" title="Страница релиза на GitHub">
              <svg><use href="#i-external"/></svg> Релиз
@@ -459,6 +462,7 @@
             <span class="release-version">${escapeHtml(release.tag)}</span>
             ${badges}
             <span class="release-date" title="${escapeHtml(formatDate(release.publishedAt))}">${escapeHtml(formatDate(release.publishedAt, true))}</span>
+            <span class="release-downloads" title="Скачивания файла Setup полной версии"><svg><use href="#i-download"/></svg> ${setupDownloads.toLocaleString('ru-RU')} ${plural(setupDownloads, 'скачивание', 'скачивания', 'скачиваний')}</span>
           </div>
           <div class="release-assets">
             ${assets}

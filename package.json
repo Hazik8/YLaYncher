@@ -51,7 +51,6 @@
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
-    "electron-updater": "^6.3.9",
-    "skinview3d": "^3.4.2"
+    "electron-updater": "^6.3.9"
   }
 }

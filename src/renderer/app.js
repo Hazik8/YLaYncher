@@ -2083,12 +2083,30 @@ function skinPreviewDataUrl(id, dataUrl, variant = 'classic') {
 
 let skinViewer = null;
 let skinViewerLoopStarted = false;
+let skinviewLoading = null;
 
-function renderSkin3d(dataUrl) {
+/* Бандл skinview3d (466 КБ) не подключается при старте: грузится один раз,
+   когда на странице Скинов впервые нужен 3D-просмотр. */
+function ensureSkinview() {
+  if (window.skinview3d) return Promise.resolve(true);
+  if (!skinviewLoading) {
+    skinviewLoading = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'vendor/skinview3d.bundle.js';
+      script.onload = () => resolve(Boolean(window.skinview3d));
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+  }
+  return skinviewLoading;
+}
+
+async function renderSkin3d(dataUrl) {
   if (isLite()) return false;
   const view = $('#skin-3d-view');
   const canvas = $('#skin-3d-canvas');
-  if (!view || !canvas || !dataUrl || typeof window.skinview3d === 'undefined') return false;
+  if (!view || !canvas || !dataUrl) return false;
+  if (!(await ensureSkinview())) return false;
   try {
     if (!skinViewer) {
       skinViewer = new window.skinview3d.SkinViewer({
@@ -2221,7 +2239,7 @@ async function renderSkinLibrary() {
   const selectedSkin = getSelectedSkin();
   const textureData = selectedSkin?.dataUrl;
   const textureVariant = selectedSkin?.variant || state.skinCurrent?.variant || 'classic';
-  const has3d = Boolean(view3d && textureData && renderSkin3d(textureData));
+  const has3d = Boolean(view3d && textureData && (await renderSkin3d(textureData)));
   if (view3d) view3d.hidden = !has3d;
   if (figure) {
     figure.hidden = has3d;
@@ -4860,6 +4878,7 @@ async function boot() {
     ]);
     state.info = info;
     state.config = config;
+    document.documentElement.classList.toggle('lite', isLite());
     if (info.platform === 'win32' && !isLite()) {
       loadBedrock().catch(() => {});
     }

@@ -9,8 +9,9 @@
  * общие с полной версией, а установщик ставится на её место.
  *
  * На время сборки скрипт переключает flavor.json и возвращает его обратно,
- * даже если сборка упадёт. Результат кладётся в dist-lite/, чтобы не
- * затирать latest.yml полной версии в dist/.
+ * даже если сборка упадёт; бандл skinview3d на это же время выносится из
+ * src/, чтобы не попасть в Lite-asar. Результат кладётся в dist-lite/,
+ * чтобы не затирать latest.yml полной версии в dist/.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,6 +21,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const flavorFile = path.join(root, 'src', 'flavor.json');
 const tempConfig = path.join(root, '.electron-builder.lite.json');
+const vendorBundle = path.join(root, 'src', 'renderer', 'vendor', 'skinview3d.bundle.js');
+const vendorBackup = path.join(root, '.litebuild-skinview3d.bundle.js');
 const originalFlavor = fs.readFileSync(flavorFile, 'utf8');
 
 function buildLiteConfig() {
@@ -27,13 +30,24 @@ function buildLiteConfig() {
   const config = structuredClone(pkg.build);
   config.win.artifactName = 'Y.LaYncher.Lite.Setup.exe';
   config.directories.output = 'dist-lite';
+  // Только русский и английский интерфейсы Electron — остальные локали
+  // (десятки .pak) слабому ПК не нужны.
+  config.electronLanguages = ['ru-RU', 'en-US'];
   return config;
 }
 
 let exitCode = 1;
+let vendorMoved = false;
 try {
   fs.writeFileSync(flavorFile, `${JSON.stringify({ lite: true }, null, 2)}\n`, 'utf8');
   fs.writeFileSync(tempConfig, `${JSON.stringify(buildLiteConfig(), null, 2)}\n`, 'utf8');
+  // В Lite нет Скинов и 3D: бандл skinview3d на время сборки выносим из src/,
+  // чтобы он не попал в asar (паттерн-исключение в files у electron-builder
+  // здесь не сработал — проверялось по составу собранного asar).
+  if (fs.existsSync(vendorBundle)) {
+    fs.renameSync(vendorBundle, vendorBackup);
+    vendorMoved = true;
+  }
 
   const result = spawnSync(
     'npx',
@@ -49,6 +63,9 @@ try {
 } finally {
   fs.writeFileSync(flavorFile, originalFlavor, 'utf8');
   fs.rmSync(tempConfig, { force: true });
+  if (vendorMoved && fs.existsSync(vendorBackup)) {
+    fs.renameSync(vendorBackup, vendorBundle);
+  }
 }
 
 if (exitCode === 0) {

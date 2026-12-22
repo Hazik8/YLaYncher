@@ -21,6 +21,12 @@ const {
 } = require('./lib/system');
 const updater = require('./lib/updater');
 const { isLite } = require('./lib/flavor');
+
+// Lite для слабых ПК: программный рендер без GPU-процесса и его драйверов.
+// Вызывать нужно до app ready; работает только в Lite-сборке.
+if (isLite) {
+  app.disableHardwareAcceleration();
+}
 const bedrock = require('./lib/bedrock');
 const skinLibrary = require('./lib/skins');
 const {
@@ -113,7 +119,7 @@ function createWindow() {
     show: false,
     frame: false,
     backgroundColor: '#07080c',
-    title: 'Y LaYncher',
+    title: isLite ? 'Y LaYncher Lite' : 'Y LaYncher',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
@@ -121,7 +127,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      backgroundThrottling: false,
+      backgroundThrottling: isLite,
     },
   });
 
