@@ -56,6 +56,19 @@ jobs:
             exit 1
           }
 
+      - name: Build Lite installer
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run dist:lite 2>&1 | Tee-Object -FilePath build-lite.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content build-lite.log -Tail 12) -join ' | '
+            $tail = $tail -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
+            Write-Host "::error::$tail"
+            exit 1
+          }
+
       - name: Prepare release notes from CHANGELOG
         shell: pwsh
         run: |
@@ -83,6 +96,7 @@ jobs:
             dist/*.exe
             dist/*.exe.blockmap
             dist/latest.yml
+            dist-lite/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

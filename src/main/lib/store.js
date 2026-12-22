@@ -63,6 +63,7 @@ function createDefaults() {
       showConsole: true,
       showBedrock: true,
       showCats: false,
+      hiddenNavSections: [],
       selectedVersion: 'latest-release',
       curseforgeApiKey: '',
       autoCheckUpdates: true,
@@ -106,6 +107,9 @@ class Store {
       this.data.instances = this.data.instances
         .filter((item) => item && typeof item.id === 'string' && item.id)
         .map((item) => normalizeInstance(item));
+      this.data.settings.hiddenNavSections = sanitizeNavSections(
+        this.data.settings.hiddenNavSections,
+      );
     } catch {
       this.data = createDefaults();
       this.save();
@@ -191,13 +195,15 @@ class Store {
       'showConsole',
       'showBedrock',
       'showCats',
+      'hiddenNavSections',
       'selectedVersion',
       'curseforgeApiKey',
       'autoCheckUpdates',
     ];
     for (const key of allowed) {
       if (Object.prototype.hasOwnProperty.call(patch, key)) {
-        this.data.settings[key] = patch[key];
+        this.data.settings[key] =
+          key === 'hiddenNavSections' ? sanitizeNavSections(patch[key]) : patch[key];
       }
     }
     this.save();
@@ -510,6 +516,13 @@ class Store {
   }
 }
 
+const NAV_SECTIONS = ['versions', 'instances', 'mods', 'builds', 'skins'];
+
+function sanitizeNavSections(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item) => NAV_SECTIONS.includes(item)))];
+}
+
 function nullableNumber(value) {
   if (value === null || value === undefined || value === '') return null;
   const number = Number(value);
@@ -566,4 +579,12 @@ function offlineUuid(name) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-module.exports = { Store, defaultGameDir, offlineUuid, normalizeInstance, createDefaultInstance };
+module.exports = {
+  Store,
+  defaultGameDir,
+  offlineUuid,
+  normalizeInstance,
+  createDefaultInstance,
+  sanitizeNavSections,
+  NAV_SECTIONS,
+};

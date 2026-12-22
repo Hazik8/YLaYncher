@@ -537,17 +537,13 @@
           <a class="link-btn" data-releases-link href="https://github.com/" target="_blank" rel="noopener">
             Все релизы на GitHub <svg><use href="#i-external"/></svg>
           </a>
-          <!-- Кнопки версий -->
-          <div class="version-buttons">
-            <a class="btn btn-primary btn-lg" href="https://github.com/Win-Stydio/YLaYncher/releases/tag/v1.5.1">
-              <svg><use href="#i-download"/></svg>
-              <span class="btn-stack"><strong>Скачать обычную версию</strong><small>v1.5.1 (84 МБ)</small></span>
-            </a>
-            <a class="btn btn-ghost btn-lg" href="https://github.com/Win-Stydio/YLaYncher/releases/tag/v1.5.1-lite">
-              <svg><use href="#i-download"/></svg>
-              <span class="btn-stack"><strong>Скачать Lite-версию</strong><small>v1.5.1-lite (35 МБ)</small></span>
-            </a>
-          </div>
+          <!-- Lite-версия: кнопку показывает app.js и всегда ведёт на
+               Lite-установщик последнего релиза. Полная версия уже
+               скачивается кнопками выше (hero и карточка релиза). -->
+          <a class="btn btn-ghost btn-lg" id="lite-download" href="#download" hidden>
+            <svg><use href="#i-download"/></svg>
+            <span class="btn-stack"><strong>Скачать Lite-версию</strong><small id="lite-download-meta">последняя версия</small></span>
+          </a>
         </div>
       </div>
 
@@ -681,7 +677,7 @@
 
           <details class="faq-item">
             <summary>Что такое Lite-версия?<svg><use href="#i-chevron"/></svg></summary>
-            <p>Lite-версия YLaYncher — упрощенная версия лаунчера, весом около 35 МБ (вместо 84 МБ). В ней отключены: редактор сборок, Bedrock, 3D-просмотр скинов, котики и тонкие настройки JVM. Интерфейс минималистичен: Главная → Версии → Профили → Моды (простой поиск). Подходит для быстрого старта игры на менее мощных ПК.</p>
+            <p>Lite-версия YLaYncher — облегчённый интерфейс того же лаунчера: разделы Главная, Версии, Профили, Моды и Настройки. Отключены редактор сборок, Bedrock, библиотека скинов с 3D-просмотром, котики и тонкие настройки JVM; автообновление в Lite не работает — новую версию нужно скачать со страницы релиза. Lite ставится вместо обычной версии (аккаунты, миры и профили при этом общие и сохраняются) и подходит, если полный интерфейс не нужен.</p>
           </details>
 
           <details class="faq-item">

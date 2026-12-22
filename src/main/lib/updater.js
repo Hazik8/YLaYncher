@@ -8,6 +8,7 @@
  */
 
 const { app } = require('electron');
+const { isLite } = require('./flavor');
 
 let autoUpdater = null;
 let send = () => {};
@@ -31,7 +32,7 @@ function loadUpdater() {
 }
 
 function snapshot() {
-  return { ...state, currentVersion: app.getVersion() };
+  return { ...state, currentVersion: app.getVersion(), lite: isLite };
 }
 
 function emit(channel, payload) {
@@ -49,7 +50,10 @@ function setStatus(status, extra = {}) {
 
 function init(sendFn) {
   send = typeof sendFn === 'function' ? sendFn : () => {};
-  state.supported = Boolean(app.isPackaged);
+  // Lite не обновляется через latest.yml полной версии: обновление там
+  // подменило бы облегчённую сборку полной. Lite обновляется вручную
+  // скачиванием нового Lite-установщика со страницы релиза.
+  state.supported = Boolean(app.isPackaged) && !isLite;
   state.currentVersion = app.getVersion();
   if (!state.supported) return snapshot();
 
@@ -89,6 +93,9 @@ function init(sendFn) {
 }
 
 async function checkForUpdates() {
+  if (isLite) {
+    return { ...snapshot(), supported: false, status: 'not-available', lite: true };
+  }
   if (!app.isPackaged) {
     // В dev-режиме честно сообщаем, что обновления работают только в установщике.
     return { ...snapshot(), supported: false, status: 'not-available', devMode: true };
@@ -108,6 +115,7 @@ async function checkForUpdates() {
 }
 
 async function downloadUpdate() {
+  if (isLite) return { ...snapshot(), supported: false, lite: true };
   if (!app.isPackaged) return { ...snapshot(), supported: false, devMode: true };
   try {
     setStatus('downloading', { percent: 0, error: null });

@@ -20,6 +20,7 @@ const {
   openExternal,
 } = require('./lib/system');
 const updater = require('./lib/updater');
+const { isLite } = require('./lib/flavor');
 const bedrock = require('./lib/bedrock');
 const skinLibrary = require('./lib/skins');
 const {
@@ -174,6 +175,7 @@ function registerIpc() {
     const selected = store.getSelectedInstance();
     return {
       ...(await getSystemInfo(settings)),
+      lite: isLite,
       configFile: store.file,
       running: game.runningInfo(),
       paths,
@@ -339,21 +341,31 @@ function registerIpc() {
 
   /* ------------------------- Bedrock Edition (Windows) ------------------------- */
 
-  ipcMain.handle('bedrock:status', async () => bedrock.detect());
+  const liteUnavailable = {
+    ok: false,
+    supported: false,
+    error: 'Недоступно в Lite-версии — поставьте полную версию Y LaYncher',
+  };
+  ipcMain.handle('bedrock:status', async () => (isLite ? liteUnavailable : bedrock.detect()));
   ipcMain.handle('bedrock:download', async () =>
-    bedrock.downloadInstaller({
-      onProgress: (progress) => send('bedrock:progress', progress),
-    }),
+    isLite
+      ? liteUnavailable
+      : bedrock.downloadInstaller({
+          onProgress: (progress) => send('bedrock:progress', progress),
+        }),
   );
   ipcMain.handle('bedrock:install', async () =>
-    bedrock.installInstaller({ msiPath: (await bedrock.detect()).installerPath }),
+    isLite
+      ? liteUnavailable
+      : bedrock.installInstaller({ msiPath: (await bedrock.detect()).installerPath }),
   );
   ipcMain.handle('bedrock:launch', async () => {
+    if (isLite) return liteUnavailable;
     const state = await bedrock.detect();
     return bedrock.launch(state);
   });
-  ipcMain.handle('bedrock:store', async () => bedrock.openStore());
-  ipcMain.handle('bedrock:worlds', async () => bedrock.openWorlds());
+  ipcMain.handle('bedrock:store', async () => (isLite ? liteUnavailable : bedrock.openStore()));
+  ipcMain.handle('bedrock:worlds', async () => (isLite ? liteUnavailable : bedrock.openWorlds()));
 
   ipcMain.handle('settings:patch', (_event, patch) => {
     const next = { ...patch };

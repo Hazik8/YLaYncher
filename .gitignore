@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-lite/
+.electron-builder.lite.json
 out/
 *.log
 .DS_Store

@@ -117,6 +117,10 @@
     }[platform] || 'i-download';
   }
 
+  function isLiteAsset(asset) {
+    return /lite/i.test(String(asset?.name || ''));
+  }
+
   function isInstaller(name) {
     const n = String(name || '').toLowerCase();
     if (!n || /\.(blockmap|yml|yaml|json|txt|sha256|sig|asc)$/.test(n)) return false;
@@ -198,19 +202,47 @@
 
   function primaryAsset(release) {
     if (!release || !release.assets.length) return null;
-    const windows = release.assets.filter((asset) => asset.platform === 'windows');
+    // Полная версия — не Lite: Lite-установщик лежит в том же релизе
+    // отдельным файлом и скачивается своей кнопкой.
+    const full = release.assets.filter((asset) => !isLiteAsset(asset));
+    const windows = full.filter((asset) => asset.platform === 'windows');
     const notArm = (asset) => !/arm64|aarch64/i.test(asset.name);
     return (
       windows.find((asset) => /setup|install/i.test(asset.name) && notArm(asset)) ||
       windows.find(notArm) ||
       windows.find((asset) => /setup|install/i.test(asset.name)) ||
       windows[0] ||
-      release.assets[0]
+      full[0] ||
+      null
     );
   }
 
   function latestRelease() {
     return releases.find((release) => !release.prerelease) || releases[0] || null;
+  }
+
+  /* Lite-установщик из самого свежего релиза, где он есть: кнопка Lite
+     всегда ведёт на последнюю версию, а не на захардкоженный тег. */
+  function latestLiteAsset() {
+    for (const release of releases) {
+      const asset = release.assets.find(isLiteAsset);
+      if (asset) return { release, asset };
+    }
+    return null;
+  }
+
+  function renderLiteButton() {
+    const button = $('#lite-download');
+    if (!button) return;
+    const lite = latestLiteAsset();
+    button.hidden = !lite;
+    if (!lite) return;
+    button.href = lite.asset.url;
+    button.removeAttribute('target');
+    button.removeAttribute('rel');
+    button.setAttribute('download', lite.asset.name);
+    const meta = $('#lite-download-meta', button);
+    if (meta) meta.textContent = `${lite.release.tag} · ${formatBytes(lite.asset.size)}`;
   }
 
   function setRepoLinks() {
@@ -323,7 +355,7 @@
     return `
       <a class="asset-btn" href="${safeUrl(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}">
         <svg><use href="#${platformIcon(asset.platform)}"/></svg>
-        ${escapeHtml(platformLabel(asset.platform))} · ${escapeHtml(formatBytes(asset.size))}
+        ${escapeHtml(platformLabel(asset.platform))}${isLiteAsset(asset) ? ' · Lite' : ''} · ${escapeHtml(formatBytes(asset.size))}
       </a>`;
   }
 
@@ -341,7 +373,9 @@
     const asset = primaryAsset(latest);
     const summary = summaryFromBody(latest.body) ||
       'Свежая сборка Y LaYncher: установка версий, модлоадеры, аккаунт Microsoft и аккуратный интерфейс.';
-    const otherAssets = latest.assets.filter((item) => item !== asset).slice(0, 4);
+    const otherAssets = latest.assets
+      .filter((item) => item !== asset && !isLiteAsset(item))
+      .slice(0, 4);
     const platforms = Array.from(new Set(latest.assets.map((item) => platformLabel(item.platform)))).join(' · ');
     const downloads = latest.downloads || latest.assets.reduce((sum, item) => sum + item.downloads, 0);
     const notes = bodyLines(latest.body);
@@ -411,7 +445,7 @@
       const assets = release.assets.slice(0, 3).map((asset) => `
         <a class="asset-btn" href="${safeUrl(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}">
           <svg><use href="#${platformIcon(asset.platform)}"/></svg>
-          ${escapeHtml(platformLabel(asset.platform))}
+          ${escapeHtml(platformLabel(asset.platform))}${isLiteAsset(asset) ? ' · Lite' : ''}
         </a>`).join('');
       const releaseLink = release.url
         ? `<a class="asset-btn" href="${safeUrl(release.url)}" target="_blank" rel="noopener" title="Страница релиза на GitHub">
@@ -446,6 +480,7 @@
     renderHero();
     renderLatest();
     renderReleaseList();
+    renderLiteButton();
     updateCopyLink();
   }
 

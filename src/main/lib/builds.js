@@ -14,6 +14,7 @@ const path = require('path');
 const AdmZip = require('adm-zip');
 const { fetchJson, downloadFile, mapPool } = require('./http');
 const { normalizeLoader, LOADERS } = require('./mods');
+const { isLite } = require('./flavor');
 
 const MODRINTH_API = (process.env.YL_MODRINTH_API || 'https://api.modrinth.com/v2').replace(/\/+$/, '');
 const CURSEFORGE_API = (process.env.YL_CURSEFORGE_API || 'https://api.curseforge.com/v1').replace(/\/+$/, '');
@@ -335,6 +336,31 @@ async function installBuildIntoInstance(build, instanceDir, sharedDir, ensureVer
 /* ------------------------------------------------------------------ IPC handlers registration */
 
 function registerBuildIpc(ipcMain, store, send, getPaths, installVersion) {
+  // В Lite-версии редактор сборок отключён полностью, включая IPC.
+  if (isLite) {
+    const unavailable = {
+      ok: false,
+      error: 'Редактор сборок недоступен в Lite-версии — поставьте полную версию Y LaYncher',
+    };
+    for (const channel of [
+      'builds:list',
+      'builds:get',
+      'builds:create',
+      'builds:update',
+      'builds:delete',
+      'builds:duplicate',
+      'builds:search-mods',
+      'builds:mod-versions',
+      'builds:export-mrpack',
+      'builds:export-zip',
+      'builds:install',
+      'system:pick-save-file',
+    ]) {
+      ipcMain.handle(channel, () => unavailable);
+    }
+    return;
+  }
+
   // List builds
   ipcMain.handle('builds:list', () => {
     return { ok: true, builds: loadBuilds(store) };

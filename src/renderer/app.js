@@ -190,6 +190,63 @@ function getSettings() {
   return state.config?.settings || {};
 }
 
+function isLite() {
+  return Boolean(state.info?.lite || state.updateStatus?.lite);
+}
+
+/* Разделы, которые можно скрыть тумблерами в настройках. Главная и
+   Настройки скрыть нельзя: Настройки нужны, чтобы вернуть разделы. */
+const NAV_SECTIONS = [
+  { id: 'versions', label: 'Версии', hint: 'Библиотека версий игры' },
+  { id: 'instances', label: 'Профили', hint: 'Игровые профили (Instances)' },
+  { id: 'mods', label: 'Моды', hint: 'Каталог и установленные моды' },
+  { id: 'builds', label: 'Сборки', hint: 'Редактор сборок модов' },
+  { id: 'skins', label: 'Скины', hint: 'Библиотека скинов' },
+];
+
+/* В Lite остаются Главная, Версии, Профили, Моды и Настройки. */
+const LITE_HIDDEN_PAGES = ['builds', 'bedrock', 'skins'];
+
+function isPageHidden(page) {
+  if (page === 'home' || page === 'settings') return false;
+  if (isLite() && LITE_HIDDEN_PAGES.includes(page)) return true;
+  if (page === 'bedrock') {
+    return state.info?.platform !== 'win32' || getSettings().showBedrock === false;
+  }
+  return (getSettings().hiddenNavSections || []).includes(page);
+}
+
+function applyNavVisibility() {
+  $$('.nav-item[data-page]').forEach((item) => {
+    item.classList.toggle('hidden', isPageHidden(item.dataset.page));
+  });
+  if (state.page && isPageHidden(state.page)) navigate('home');
+}
+
+function renderNavToggles() {
+  const grid = $('#nav-toggle-grid');
+  if (!grid) return;
+  const hidden = getSettings().hiddenNavSections || [];
+  grid.innerHTML = NAV_SECTIONS.map((section) => {
+    const locked = isLite() && LITE_HIDDEN_PAGES.includes(section.id);
+    const checked = !locked && !hidden.includes(section.id);
+    const hint = locked ? 'Недоступно в Lite-версии' : section.hint;
+    return `<div class="nav-toggle-item">
+      <label><input type="checkbox" data-nav-section="${section.id}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''} /> ${escapeHtml(section.label)}</label>
+      <small>${escapeHtml(hint)}</small>
+    </div>`;
+  }).join('');
+  $$('[data-nav-section]', grid).forEach((input) => {
+    input.addEventListener('change', () => {
+      const next = new Set(getSettings().hiddenNavSections || []);
+      if (input.checked) next.delete(input.dataset.navSection);
+      else next.add(input.dataset.navSection);
+      persistSettings({ hiddenNavSections: [...next] });
+      applyNavVisibility();
+    });
+  });
+}
+
 function getRecord(id) {
   return state.installed.find((item) => item.id === id) || null;
 }
@@ -1278,7 +1335,7 @@ function openInstanceModal(instance = null) {
           <input id="instance-height" type="number" min="480" max="4320" placeholder="Как в настройках" value="${editing && instance.height ? instance.height : ''}" />
         </div>
       </div>
-      <div class="input-group">
+      <div class="input-group" ${isLite() ? 'hidden' : ''}>
         <label for="instance-jvm">JVM-аргументы</label>
         <input id="instance-jvm" type="text" placeholder="Как в настройках" value="${editing && instance.jvmArgs ? escapeHtml(instance.jvmArgs) : ''}" autocomplete="off" spellcheck="false" />
       </div>
@@ -1437,7 +1494,10 @@ function renderUpdateUI() {
   }
 
   if (settingsText) {
-    if (!status.supported) {
+    if (isLite() || status.lite) {
+      settingsText.textContent =
+        'Lite-версия обновляется вручную: скачайте новый Lite-установщик на странице релиза.';
+    } else if (!status.supported) {
       settingsText.textContent = 'Автообновление доступно в установленной сборке лаунчера.';
     } else if (status.status === 'checking') {
       settingsText.textContent = 'Проверка обновлений…';
@@ -1464,7 +1524,9 @@ async function checkUpdates(manual = false) {
     state.updateStatus = result;
     renderUpdateUI();
     if (manual) {
-      if (!result.supported) {
+      if (result.lite || isLite()) {
+        toast('Lite-версия', 'Обновления ставятся вручную со страницы релиза.', 'info', 5000);
+      } else if (!result.supported) {
         toast('Автообновление недоступно', 'В сборке из исходников обновляйтесь через git pull.', 'info', 5000);
       } else if (result.status === 'available') {
         toast('Доступно обновление', `v${result.availableVersion}`, 'info', 6000);
@@ -1498,10 +1560,20 @@ function renderSettings() {
   $('#close-launch-toggle').checked = Boolean(settings.closeOnLaunch);
   $('#console-setting-toggle').checked = Boolean(settings.showConsole);
   const bedrockToggle = $('#bedrock-toggle');
-  if (bedrockToggle) bedrockToggle.checked = settings.showBedrock !== false;
+  if (bedrockToggle) {
+    bedrockToggle.checked = !isLite() && settings.showBedrock !== false;
+    bedrockToggle.disabled = isLite();
+  }
   const catsToggle = $('#cats-toggle');
-  if (catsToggle) catsToggle.checked = Boolean(settings.showCats);
+  if (catsToggle) {
+    catsToggle.checked = !isLite() && Boolean(settings.showCats);
+    catsToggle.disabled = isLite();
+  }
   $('#jvm-args').value = settings.jvmArgs || '';
+  const jvmField = $('#jvm-args')?.closest('.field');
+  if (jvmField) jvmField.hidden = isLite();
+  const updateToggleEl = $('#update-auto-toggle');
+  if (updateToggleEl) updateToggleEl.disabled = isLite();
   $('#game-dir-path').textContent = info.gameDir || settings.gameDir || '…';
   $('#game-dir-path').title = info.gameDir || settings.gameDir || '';
   $('#about-version').textContent = `v${info.launcherVersion || '1.0.0'}`;
@@ -1527,6 +1599,7 @@ function renderSettings() {
       : '');
   javaSelect.value = settings.javaPath || '';
 
+  renderNavToggles();
   renderAccount();
 }
 
@@ -1621,6 +1694,7 @@ function updateConsoleStatus() {
 }
 
 function renderAll() {
+  applyNavVisibility();
   renderAccount();
   renderHome();
   renderVersionsPage();
@@ -2011,6 +2085,7 @@ let skinViewer = null;
 let skinViewerLoopStarted = false;
 
 function renderSkin3d(dataUrl) {
+  if (isLite()) return false;
   const view = $('#skin-3d-view');
   const canvas = $('#skin-3d-canvas');
   if (!view || !canvas || !dataUrl || typeof window.skinview3d === 'undefined') return false;
@@ -2335,7 +2410,7 @@ const CAT_PHRASES = [
 ];
 
 function renderCat() {
-  const on = Boolean(getSettings().showCats);
+  const on = !isLite() && Boolean(getSettings().showCats);
   $$('.cat-peek').forEach((peek) => {
     peek.hidden = !on;
   });
@@ -3069,11 +3144,10 @@ function renderBedrock() {
   const installBtn = $('#bedrock-install');
   const launchBtn = $('#bedrock-launch');
   const worldsBtn = $('#bedrock-worlds');
-  const navItem = $('#nav-bedrock');
   const isWindows = state.info?.platform === 'win32';
-  const showBedrock = isWindows && getSettings().showBedrock !== false;
+  const showBedrock = !isLite() && isWindows && getSettings().showBedrock !== false;
 
-  if (navItem) navItem.hidden = !showBedrock;
+  applyNavVisibility();
   if (!isWindows) {
     if (text) text.textContent = 'Bedrock доступен только на Windows 10/11 — этот раздел скрыт.';
     return;
@@ -4080,6 +4154,10 @@ async function handleAction(action, element) {
 }
 
 function navigate(page) {
+  if (isPageHidden(page)) {
+    if (page !== 'home') navigate('home');
+    return;
+  }
   if (state.page === page) return;
   state.page = page;
   $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.page === page));
@@ -4782,7 +4860,7 @@ async function boot() {
     ]);
     state.info = info;
     state.config = config;
-    if (info.platform === 'win32') {
+    if (info.platform === 'win32' && !isLite()) {
       loadBedrock().catch(() => {});
     }
     const bootInstance = (config.instances || []).find(
@@ -4810,7 +4888,7 @@ async function boot() {
     loadInstalledMods();
     loadModsStatus();
     loadInstanceDetails();
-    loadSkinLibrary().catch(() => {});
+    if (!isLite()) loadSkinLibrary().catch(() => {});
     api
       .updatesStatus()
       .then((status) => {

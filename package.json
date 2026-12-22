@@ -10,6 +10,7 @@
     "dev": "electron . --dev",
     "icon": "python tools/make-icon.py",
     "dist": "electron-builder --win nsis",
+    "dist:lite": "node scripts/build-lite.mjs",
     "site:build": "node scripts/build-site.mjs",
     "site": "node scripts/build-site.mjs && node scripts/preview-site.mjs"
   },
