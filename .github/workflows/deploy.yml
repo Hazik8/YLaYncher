@@ -40,7 +40,7 @@ jobs:
             APP_ENTRY="${{ vars.APP_ENTRY || 'src/index.js' }}"
             APP_PORT="${{ vars.APP_PORT || '8787' }}"
             APP_DOMAIN="${{ vars.APP_DOMAIN || 'api.example.com' }}"
-            REPO_URL="${{ vars.REPO_URL || 'https://github.com/Hazik8/YLaYncher.git' }}"
+            REPO_URL="${{ vars.REPO_URL || 'https://github.com/Win-Stydio/ylayncher.git' }}"
             BRANCH="${{ vars.BRANCH || github.event.repository.default_branch }}"
             LE_EMAIL="${{ vars.LE_EMAIL || '' }}"
             DB_FILE="${{ vars.DB_FILE || '' }}"

@@ -42,8 +42,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "Hazik8",
-        "repo": "YLaYncher",
+        "owner": "Win-Stydio",
+        "repo": "ylayncher",
         "releaseType": "release"
       }
     ]
