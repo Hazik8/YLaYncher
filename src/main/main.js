@@ -26,6 +26,11 @@ const { isLite } = require('./lib/flavor');
 // Вызывать нужно до app ready; работает только в Lite-сборке.
 if (isLite) {
   app.disableHardwareAcceleration();
+  // Lite ставится рядом с полной версией (свои appId/имя), но конфиг,
+  // аккаунты и профили у них общие — тот же userData, что у полной версии.
+  // Ставить путь нужно до requestSingleInstanceLock внизу файла: заодно
+  // замок инстанса станет общим, и обе версии одновременно не запустятся.
+  app.setPath('userData', path.join(app.getPath('appData'), 'y-layncher'));
 }
 const bedrock = require('./lib/bedrock');
 const skinLibrary = require('./lib/skins');
@@ -109,7 +114,7 @@ async function prepareAccountForLaunch(account, versionId) {
 }
 
 function createWindow() {
-  const iconPath = path.join(__dirname, '..', '..', 'assets', 'icon.png');
+  const iconPath = path.join(__dirname, '..', '..', 'assets', isLite ? 'icon-lite.png' : 'icon.png');
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -1207,7 +1212,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('ru.ylayncher.app');
+    app.setAppUserModelId(isLite ? 'ru.ylayncher.lite.app' : 'ru.ylayncher.app');
     store = new Store();
     registerIpc();
     createWindow();

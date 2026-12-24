@@ -5,8 +5,9 @@
  *
  * Lite — та же кодовая база с src/flavor.json {"lite": true}: интерфейс
  * без Сборок, Bedrock и Скинов, без котиков, JVM-аргументов и 3D-скинов,
- * автообновление отключено. AppId тот же, поэтому аккаунты и профили
- * общие с полной версией, а установщик ставится на её место.
+ * автообновление отключено. У Lite свои appId и имя продукта, поэтому она
+ * ставится рядом с полной версией; конфиг же общий (userData принудительно
+ * тот же, см. main.js), поэтому аккаунты и профили у обеих одни и те же.
  *
  * На время сборки скрипт переключает flavor.json и возвращает его обратно,
  * даже если сборка упадёт; бандл skinview3d на это же время выносится из
@@ -28,7 +29,18 @@ const originalFlavor = fs.readFileSync(flavorFile, 'utf8');
 function buildLiteConfig() {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const config = structuredClone(pkg.build);
+  // Отдельные appId/имя: Lite ставится рядом с полной версией, а не поверх неё.
+  // Конфиг при этом общий — main в Lite принудительно указывает тот же userData.
+  config.appId = 'ru.ylayncher.lite.app';
+  config.productName = 'Y LaYncher Lite';
   config.win.artifactName = 'Y.LaYncher.Lite.Setup.exe';
+  config.win.icon = 'assets/icon-lite.ico';
+  config.nsis = {
+    ...config.nsis,
+    shortcutName: 'Y LaYncher Lite',
+    installerIcon: 'assets/icon-lite.ico',
+    uninstallerIcon: 'assets/icon-lite.ico',
+  };
   config.directories.output = 'dist-lite';
   // Только русский и английский интерфейсы Electron — остальные локали
   // (десятки .pak) слабому ПК не нужны.
