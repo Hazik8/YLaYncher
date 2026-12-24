@@ -66,6 +66,24 @@ function ruleMatches(rule, features = {}) {
         return false;
       }
     }
+    // Современные манифесты Mojang (26.x) задают диапазон версий Windows
+    // вместо регулярного выражения, например {"min": "10.0.17134"}.
+    if (rule.os.versionRange) {
+      const range = rule.os.versionRange;
+      const parts = String(os.release()).split('.').map(Number);
+      const current = parts.slice(0, 3).concat([0, 0, 0]).slice(0, 3);
+      const bound = (value) => String(value || '').split('.').map(Number);
+      const compare = (a, b) => {
+        for (let i = 0; i < 3; i++) {
+          const x = a[i] || 0;
+          const y = b[i] || 0;
+          if (x !== y) return x - y;
+        }
+        return 0;
+      };
+      if (range.min != null && compare(current, bound(range.min)) < 0) return false;
+      if (range.max != null && compare(current, bound(range.max)) > 0) return false;
+    }
   }
   if (rule.features) {
     for (const [key, value] of Object.entries(rule.features)) {
@@ -1141,6 +1159,19 @@ function mergeFabricMeta(parent, profile, gameVersion, loaderVersion) {
   const parentArgs = parent.arguments || {};
   const profileArgs = profile.arguments || {};
   const fabricId = profile.id || `fabric-loader-${loaderVersion}-${gameVersion}`;
+
+  // Аргументы Fabric должны стоять ДО пары "-cp <classpath>": всё, что идёт
+  // после неё, Java воспринимает как имя главного класса и аргументы игры.
+  // Просто конкатенировать parent.jvm + profile.jvm нельзя — у современных
+  // версий Minecraft "-cp" стоит в конце списка.
+  const parentJvm = Array.isArray(parentArgs.jvm) ? [...parentArgs.jvm] : [];
+  const childJvm = Array.isArray(profileArgs.jvm) ? profileArgs.jvm : [];
+  const cpIndex = parentJvm.findIndex((item) => item === '-cp' || item === '-classpath');
+  const jvm =
+    cpIndex === -1
+      ? [...parentJvm, ...childJvm]
+      : [...parentJvm.slice(0, cpIndex), ...childJvm, ...parentJvm.slice(cpIndex)];
+
   return {
     ...parent,
     id: fabricId,
@@ -1148,10 +1179,10 @@ function mergeFabricMeta(parent, profile, gameVersion, loaderVersion) {
     mainClass: profile.mainClass,
     releaseTime: profile.releaseTime || parent.releaseTime,
     time: profile.time || parent.time,
-    libraries: [...(parent.libraries || []), ...(profile.libraries || [])],
+    libraries: mergeLibraries(parent.libraries, profile.libraries),
     arguments: {
       game: [...(parentArgs.game || []), ...(profileArgs.game || [])],
-      jvm: [...(parentArgs.jvm || []), ...(profileArgs.jvm || [])],
+      jvm,
     },
     vanilla: {
       id: parent.id,

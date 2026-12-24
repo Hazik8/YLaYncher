@@ -235,6 +235,11 @@ function compareJava(a, b) {
 function requiredJavaMajor(meta) {
   if (meta?.javaVersion?.majorVersion) return meta.javaVersion.majorVersion;
   const id = String(meta?.id || '');
+  // Новые нумерации 2026 года (26.x и старше) требуют Java 25; раньше
+  // версии без поля javaVersion ошибочно получали Java 8.
+  const modern = id.match(/^(\d+)\./);
+  if (modern && Number(modern[1]) >= 26) return 25;
+  if (modern && Number(modern[1]) >= 24) return 21;
   const match = id.match(/^1\.(\d+)(?:\.(\d+))?/);
   if (match) {
     const minor = Number(match[1]);
